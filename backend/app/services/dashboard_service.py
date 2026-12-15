@@ -81,6 +81,40 @@ def get_dashboard(user_id: str) -> dict[str, Any]:
 
     jobs_count = db.query_one("SELECT COUNT(*) AS c FROM jobs WHERE user_id = ?", (user_id,))["c"]
 
+    # job compatibility overview across all saved jobs (latest match per job)
+    all_match_rows = db.query("SELECT * FROM job_matches WHERE user_id = ? ORDER BY created_at DESC, rowid DESC", (user_id,))
+    latest_by_job: dict[str, dict[str, Any]] = {}
+    for row in all_match_rows:
+        if row["job_id"] not in latest_by_job:
+            latest_by_job[row["job_id"]] = row
+    scored_matches = list(latest_by_job.values())
+    match_overview: dict[str, Any] = {
+        "has_matches": bool(scored_matches), "jobs_matched": len(scored_matches), "average_score": None, "best": None,
+        "distribution": {"strong": 0, "good": 0, "moderate": 0, "low": 0}, "latest_at": None,
+    }
+    if scored_matches:
+        scores = [float(r["overall_score"]) for r in scored_matches]
+        distribution = {"strong": 0, "good": 0, "moderate": 0, "low": 0}
+        for score in scores:
+            band = "strong" if score >= 80 else "good" if score >= 65 else "moderate" if score >= 50 else "low"
+            distribution[band] += 1
+        best_row = max(scored_matches, key=lambda r: float(r["overall_score"]))
+        best_job = db.query_one("SELECT * FROM jobs WHERE id = ? AND user_id = ?", (best_row["job_id"], user_id))
+        best_report = json_loads(best_row["report_json"], {}) or {}
+        best = None
+        if best_job:
+            best = {
+                "job_id": best_job["id"], "title": best_job["title"], "employer": best_job["employer"], "location": best_job["location"],
+                "overall_score": best_row["overall_score"], "label": best_row["label"],
+                "missing_required": best_report.get("missing_required_skills", [])[:3],
+            }
+        match_overview.update({
+            "average_score": round(sum(scores) / len(scores), 1),
+            "best": best,
+            "distribution": distribution,
+            "latest_at": scored_matches[0]["created_at"],
+        })
+
     # skills needing improvement
     skills_needing_improvement: list[dict[str, Any]] = []
     latest_gap = db.query_one("SELECT * FROM gap_reports WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1", (user_id,))
@@ -141,9 +175,9 @@ def get_dashboard(user_id: str) -> dict[str, Any]:
             if quality.get("score", 100) < 85:
                 act(f"Resume quality: {_short(top['action'])}", f"{_short(top['issue'], 150)} (current score {quality.get('score')}/100).", "/resume", 80, "quality")
         if profile.get("target_industries") and not gap_report:
-            act("Run a skills gap analysis", "Compare your evidence with your target industry and role to see essential gaps, transferable bridges and next steps.", "/skills-gap", 74, "gap")
+            act("Run a skills gap analysis", "Compare your evidence with your target industry and role to see essential gaps, transferable bridges and next steps.", "/gaps", 74, "gap")
         if gap_report and not rm_row:
-            act("Build your 30/60/90-day transition plan", f"Turn your gap analysis for {gap_report['target']['label']} into a practical roadmap.", "/career-planner", 72, "roadmap")
+            act("Build your 30/60/90-day transition plan", f"Turn your gap analysis for {gap_report['target']['label']} into a practical roadmap.", "/planner", 72, "roadmap")
         if sessions_count == 0:
             act("Discover overlooked experience", "Answer a few guided questions to surface valuable experience your resume may not mention yet.", "/discovery", 70, "discovery")
         if pending_proposals > 0:
@@ -168,6 +202,21 @@ def get_dashboard(user_id: str) -> dict[str, Any]:
         else:
             act("Explore a new target industry", "Browse the industry catalog to compare roles, skills and career paths.", "/industry", 55, "industry")
 
+    gap_payload: dict[str, Any] = {"available": False}
+    if gap_report:
+        gap_payload = {
+            "available": True,
+            "id": gap_report["id"],
+            "target": gap_report.get("target"),
+            "readiness_score": gap_report.get("readiness_score"),
+            "readiness_level": gap_report.get("readiness_level"),
+            "readiness_summary": gap_report.get("readiness_summary"),
+            "counts": gap_report.get("counts") or {},
+            "top_gaps": [{"skill": e["skill"], "why": e.get("explanation")} for e in (gap_report.get("missing_essential") or [])[:4]],
+            "top_transferable": [{"skill": e["skill"], "from": ((e.get("bridges") or [{}])[0]).get("from_skill")} for e in (gap_report.get("transferable") or [])[:3]],
+            "created_at": gap_report.get("created_at"),
+        }
+
     return {
         "greeting_name": (profile.get("full_name") or "").split(" ")[0] if profile.get("full_name") else "",
         "profile": {"completeness": completeness, "current_title": profile.get("current_title"), "years_experience": profile.get("years_experience"), "onboarding_completed": profile.get("onboarding_completed")},
@@ -183,8 +232,9 @@ def get_dashboard(user_id: str) -> dict[str, Any]:
         },
         "targets": targets,
         "recent_matches": recent_matches,
+        "match_overview": match_overview,
         "skills_needing_improvement": skills_needing_improvement,
-        "gap": {"available": bool(gap_report), "id": gap_report["id"] if gap_report else None, "target": gap_report.get("target") if gap_report else None, "readiness_score": gap_report.get("readiness_score") if gap_report else None, "readiness_level": gap_report.get("readiness_level") if gap_report else None} if gap_report else {"available": False},
+        "gap": gap_payload,
         "transition": transition,
         "evidence": {"total": sum(ev_counts.values()), "verified": ev_counts.get("verified", 0), "explicit": ev_counts.get("explicit", 0), "inferred": ev_counts.get("inferred", 0), "needs_confirmation": ev_counts.get("needs_confirmation", 0), "pending_proposals": pending_proposals, "approved_proposals": approved_proposals},
         "recent_activity": activities,

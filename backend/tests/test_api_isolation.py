@@ -39,6 +39,8 @@ def test_new_user_starts_with_empty_data(client):
     dash = client.get("/api/dashboard").json()
     assert dash["resume"]["has_resume"] is False
     assert dash["recommended_actions"][0]["title"] == "Upload your resume"
+    assert dash["match_overview"]["has_matches"] is False and dash["match_overview"]["best"] is None
+    assert dash["gap"] == {"available": False}
 
 
 def test_user_data_is_strictly_isolated_between_users(client_factory):
@@ -341,6 +343,19 @@ def test_dashboard_aggregates_real_state(client):
     assert dash["targets"]["job_titles"] == ["Registered Nurse"]
     assert dash["recent_matches"] and dash["recent_matches"][0]["title"] == "Registered Nurse"
     assert dash["recent_matches"][0]["overall_score"] > 0
+    # job compatibility overview (latest match per saved job)
+    overview = dash["match_overview"]
+    assert overview["has_matches"] is True and overview["jobs_matched"] == 1
+    assert overview["best"]["job_id"] == ids["job_id"] and overview["best"]["title"] == "Registered Nurse"
+    assert overview["best"]["overall_score"] == overview["average_score"] == dash["recent_matches"][0]["overall_score"]
+    assert sum(overview["distribution"].values()) == 1 and overview["latest_at"]
+    # skills gap overview payload mirrors the latest persisted gap report
+    latest_gap = client.get("/api/career/gap-reports").json()["reports"][0]
+    assert dash["gap"]["available"] is True and dash["gap"]["id"] == latest_gap["id"]
+    assert "required_missing" in dash["gap"]["counts"]
+    assert isinstance(dash["gap"]["top_gaps"], list) and isinstance(dash["gap"]["top_transferable"], list)
+    assert dash["gap"]["readiness_score"] == latest_gap["readiness_score"]
+    assert dash["gap"]["target"] == latest_gap["target"]
     assert dash["skills_needing_improvement"]
     assert dash["transition"] and dash["transition"]["roadmap_id"] == ids["roadmap_id"]
     assert dash["transition"]["total"] >= 8 and dash["transition"]["current_phase"]
@@ -350,7 +365,8 @@ def test_dashboard_aggregates_real_state(client):
     assert any(k in kinds for k in ("resume_uploaded", "job_matched", "roadmap_created", "proposal_approved"))
     actions = dash["recommended_actions"]
     assert 1 <= len(actions) <= 5
-    assert all(a["title"] and a["description"] and a["route"].startswith("/") for a in actions)
+    valid_routes = {"/profile", "/resume", "/discovery", "/industry", "/jobs", "/gaps", "/planner", "/studio", "/settings"}
+    assert all(a["title"] and a["description"] and a["route"] in valid_routes for a in actions), [a["route"] for a in actions]
     # actionable, state-driven recommendations (e.g. pending proposals / tailoring / profile completion)
     titles = " | ".join(a["title"].lower() for a in actions)
     assert "profile" in titles or "tailor" in titles or "gap" in titles or "transition" in titles or "pending" in titles or "job" in titles
