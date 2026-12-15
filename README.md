@@ -18,16 +18,19 @@ Requirements: **Python 3.12+**, **Node.js 20+** (Node 26 was used here), npm.
 
 ### Windows one-click launch (`start-futurionyx.bat`)
 
-After the one-time setup below has been run once, double-click **`start-futurionyx.bat`** in the repository root (or run it from a terminal). The launcher:
+After the one-time setup below has been run once, double-click **`start-futurionyx.bat`** in the repository root (or run it from a terminal). **No command prompt windows stay open:** the launcher window closes immediately (just a brief flash when double-clicked), and the services run as hidden background processes.
 
-1. Checks that the project files, the backend virtual environment (`backend\.venv`, with FastAPI/uvicorn installed) and the frontend dependencies (`frontend\node_modules`) are present. It **never installs anything** — if something is missing it prints the exact setup commands and stops.
-2. Starts the backend in its own console window (`Futurionyx Backend`):
+1. Checks that the project files, the backend virtual environment (`backend\.venv`, with FastAPI/uvicorn installed) and the frontend dependencies (`frontend\node_modules`) are present. It **never installs anything** — if something is missing it opens `data\logs\launcher-error.txt` in Notepad with the exact setup commands and stops.
+2. Starts the backend as a hidden background process:
    `.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`
-3. Starts the frontend dev server in its own console window (`Futurionyx Frontend`): `npm run dev` (Vite on http://localhost:5173, `/api` proxied to port 8000).
+   Logs: `data\logs\backend.out.log` and `data\logs\backend.err.log`.
+3. Starts the frontend dev server (`npm run dev`, Vite on http://localhost:5173, `/api` proxied to port 8000) as a hidden background process.
+   Logs: `data\logs\frontend.out.log` and `data\logs\frontend.err.log`.
 4. Waits until both services respond, then opens **http://localhost:5173** in your default browser.
-5. Reuses services that are already running instead of starting duplicates, and refuses to start if port 8000 or 5173 is held by an unrelated program (with a clear message). Paths with spaces are supported, and service windows stay open on errors so messages remain readable.
+5. Reuses services that are already running instead of starting duplicates, and refuses to start if port 8000 or 5173 is held by an unrelated program. Paths with spaces are supported.
+6. If a service fails to start or does not respond within 60 seconds, a Notepad window opens with `data\logs\launcher-error.txt`, including the last lines of the relevant log.
 
-**To stop Futurionyx:** close the two service windows (`Futurionyx Backend` and `Futurionyx Frontend`), or press `Ctrl+C` in each one. Closing the launcher window does not stop them.
+**To stop Futurionyx:** double-click **`stop-futurionyx.bat`** in the repository root (or run it from a terminal). It stops the background backend and frontend processes started by the launcher, using the PID files in `data\logs\`, and confirms when the ports are free. Closing the launcher does not stop the services — they keep running in the background until stopped or the machine restarts.
 
 ### One-time setup (Windows PowerShell)
 
@@ -79,15 +82,15 @@ cd ../backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --por
 
 | Symptom | What to check |
 | --- | --- |
-| Launcher prints `[MISSING] ...` and stops | Run the one-time setup commands shown by the launcher. Nothing is installed automatically. |
-| `Port 8000 is already in use` / `Port 5173 is already in use` | Another program (or an older Futurionyx process) holds the port. Close it (e.g. `Get-NetTCPConnection -LocalPort 8000 -State Listen` then stop that process) and run the launcher again. |
-| Backend window closes or shows an import error | Reinstall backend packages: `cd backend` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. If the venv was moved or its base Python was upgraded, delete `backend\.venv` and repeat the one-time setup. |
-| Frontend window shows `npm` / Vite errors | Re-run `cd frontend` and `npm install` (Node.js 20+ is required). |
-| Browser opens but the page shows "Cannot reach the Futurionyx server" | The backend did not start or is on another port. Read the `Futurionyx Backend` window; verify http://127.0.0.1:8000/api/health responds. |
+| Notepad opens with `launcher-error.txt` saying prerequisites are missing | Run the one-time setup commands listed in that report. Nothing is installed automatically. |
+| `Port 8000 is already in use` / `Port 5173 is already in use` | Another program (or an older Futurionyx process started manually) holds the port. Close it (e.g. `Get-NetTCPConnection -LocalPort 8000 -State Listen` then stop that process) and run the launcher again. |
+| Notepad opens saying the backend did not become ready | Read `data\logs\launcher-error.txt`, then `data\logs\backend.err.log`. Reinstall backend packages: `cd backend` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. If the venv was moved or its base Python was upgraded, delete `backend\.venv` and repeat the one-time setup. |
+| Notepad opens saying the frontend did not become ready | Read `data\logs\frontend.out.log` / `frontend.err.log`. Re-run `cd frontend` and `npm install` (Node.js 20+ is required). |
+| Browser opens but the page shows "Cannot reach the Futurionyx server" | The backend did not start or is on another port. Check `data\logs\backend.err.log`, verify http://127.0.0.1:8000/api/health responds, then run `stop-futurionyx.bat` and `start-futurionyx.bat` again. |
 | Blank page on http://127.0.0.1:8000 (single-port mode) | `frontend/dist` is missing or stale — run `cd frontend` and `npm run build`. The dev server at http://localhost:5173 does not need a build. |
-| Launcher waits 60 seconds and reports a timeout | Look at the corresponding service window for the real error (missing dependency, port conflict, broken config). The window stays open. |
+| `stop-futurionyx.bat` reports a port is still in use | That service was started outside the launcher (for example manually in a terminal); close that terminal or stop the process yourself. |
 | `curl.exe` is missing | The launcher automatically falls back to PowerShell for readiness checks; no action needed. |
-| Want a clean slate | Stop both services, then delete the `data\` folder (next start recreates an empty local database). Export your data first from **Settings → Export JSON** if you want a backup. |
+| Want a clean slate | Run `stop-futurionyx.bat`, then delete the `data\` folder (next start recreates an empty local database). Export your data first from **Settings → Export JSON** if you want a backup. |
 
 ### Run the tests
 
@@ -292,7 +295,7 @@ Coverage by file:
 ## 9. Git & development safeguards
 
 - The project was moved into the Futurionyx folder and versioned for the first time for the PR to the private repository `adarsh9493/futurionyx`: base branch `main`, feature branch `feature/futurionyx-platform` (PR opened, not merged).
-- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports. The Windows launcher (`start-futurionyx.bat`), the frontend redesign and the frontend tests are tracked in Git.
+- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports. The Windows launcher (`start-futurionyx.bat`) and its companion stop script (`stop-futurionyx.bat`), the frontend redesign and the frontend tests are tracked in Git. Launcher runtime logs and PID files live under `data\logs\` and are ignored with the rest of `data/`.
 - Before any future commit, verify with `git status --ignored` that `local/` and `data/` are ignored and never stage them (`git add -f local/...` is forbidden). The pre-push check used for this PR is documented in the PR description.
 
 See `docs/ARCHITECTURE.md` for deeper technical detail and `docs/PHASES.md` for the phase-by-phase status report.
