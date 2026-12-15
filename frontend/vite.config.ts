@@ -5,6 +5,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Fail instead of silently moving to 5174 when 5173 is occupied.
+    strictPort: true,
+    // Identity marker verified by the Futurionyx launcher before reusing or stopping a frontend.
+    headers: {
+      "X-Futurionyx-App": "futurionyx",
+    },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8000",

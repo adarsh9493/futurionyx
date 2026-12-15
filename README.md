@@ -18,19 +18,19 @@ Requirements: **Python 3.12+**, **Node.js 20+** (Node 26 was used here), npm.
 
 ### Windows one-click launch (`start-futurionyx.bat`)
 
-After the one-time setup below has been run once, double-click **`start-futurionyx.bat`** in the repository root (or run it from a terminal). **No command prompt windows stay open:** the launcher window closes immediately (just a brief flash when double-clicked), and the services run as hidden background processes.
+After the one-time setup below has been run once, double-click **`start-futurionyx.bat`** in the repository root (or run it from a terminal). **No command prompt windows stay open:** the batch file hands off to a hidden Windows PowerShell process (`launcher\start.ps1`) and closes immediately (just a brief flash when double-clicked). The implementation lives in `launcher\FuturionyxLauncher.psm1`, `launcher\start.ps1`, `launcher\stop.ps1` and `launcher\run-frontend.cmd`.
 
-1. Checks that the project files, the backend virtual environment (`backend\.venv`, with FastAPI/uvicorn installed) and the frontend dependencies (`frontend\node_modules`) are present. It **never installs anything** — if something is missing it opens `data\logs\launcher-error.txt` in Notepad with the exact setup commands and stops.
-2. Starts the backend as a hidden background process:
-   `.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`
-   Logs: `data\logs\backend.out.log` and `data\logs\backend.err.log`.
-3. Starts the frontend dev server (`npm run dev`, Vite on http://localhost:5173, `/api` proxied to port 8000) as a hidden background process.
-   Logs: `data\logs\frontend.out.log` and `data\logs\frontend.err.log`.
-4. Waits until both services respond, then opens **http://localhost:5173** in your default browser.
-5. Reuses services that are already running instead of starting duplicates, and refuses to start if port 8000 or 5173 is held by an unrelated program. Paths with spaces are supported.
-6. If a service fails to start or does not respond within 60 seconds, a Notepad window opens with `data\logs\launcher-error.txt`, including the last lines of the relevant log.
+**How the launcher works**
 
-**To stop Futurionyx:** double-click **`stop-futurionyx.bat`** in the repository root (or run it from a terminal). It stops the background backend and frontend processes started by the launcher, using the PID files in `data\logs\`, and confirms when the ports are free. Closing the launcher does not stop the services — they keep running in the background until stopped or the machine restarts.
+- **Serialized operations (locking):** launch and stop share a named Windows mutex (`Local\FuturionyxLauncher_<repo-hash>`). A second launch waits up to 75 seconds for an in-progress launch to finish and then reuses the healthy services instead of reporting a false port conflict; a stop requested during a launch waits for that launch to finish. Named mutexes are released by Windows if a process crashes, so an abandoned lock is recovered automatically.
+- **Read-only prerequisite checks:** project files, `backend\.venv` (FastAPI/uvicorn import check) and `frontend\node_modules` (Vite) are verified. **Nothing is installed automatically** and no user data is deleted.
+- **Verified services and ports:** the backend is accepted only when `http://127.0.0.1:8000/api/health` returns Futurionyx's `name`/`status`. The frontend is recognised only by the Futurionyx-specific `X-Futurionyx-App: futurionyx` response header configured in `frontend/vite.config.ts` (never by `/src/main.tsx`). Vite is configured with `strictPort: true`, so it fails instead of silently moving to port 5174 when 5173 is occupied. An unrelated program on port 8000 or 5173 (including another Vite app) produces a port-conflict error and is never touched.
+- **Hidden processes with ownership records:** backend (`backend\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`) and frontend (`launcher\run-frontend.cmd`, which runs `npm run dev` in `frontend\`) start hidden with logs in `data\logs\backend.{out,err}.log` and `data\logs\frontend.{out,err}.log`. Each service gets a JSON ownership record (`backend.owner.json`, `frontend.owner.json`) containing its PID, process creation time (Windows FILETIME), executable path, full command line, repository root, service identity and expected port. Frontend readiness also verifies the `/api/health` proxy through Vite.
+- **Readiness wait and rollback:** each started service must become ready within 60 seconds; immediate process exits are detected during the wait. If a launch fails, an ownership record cannot be written, or readiness times out, only the processes started by that launch are terminated (frontend, then backend as applicable), only its own ownership records are removed, and any pre-existing healthy Futurionyx service is left running. Log tails from the failed service are included in the error report.
+- **Logs and error reports:** `data\logs` is verified writable before anything starts; if the repository log directory is unavailable (for example a read-only checkout), the launcher falls back to `%TEMP%\Futurionyx\<repo-hash>\logs` for logs, ownership records and reports. Failures open a unique `launcher-error-<timestamp>-<pid>-<rand>.txt` in Notepad with an actionable message and the last lines of the relevant logs (including immediate process failures). Reports are never overwritten or deleted by later launches, so diagnostics accumulate in the active log directory and can be removed manually.
+- **Browser:** once both services respond, **http://localhost:5173** opens in the default browser.
+
+**To stop Futurionyx:** double-click **`stop-futurionyx.bat`** in the repository root (or run `stop-futurionyx.bat --no-pause` from a terminal). Stop takes the same launcher lock, reads ownership records from `data\logs\` and the `%TEMP%` fallback, and validates each record immediately before termination: PID exists, creation time matches (protects against Windows PID reuse), executable is the repository venv Python or Windows `cmd.exe`, command line matches the exact expected invocation, repository root matches, and service identity/port match. It stops the verified process tree with `taskkill /PID <pid> /T /F` (covering the uvicorn reloader/worker tree or the frontend cmd/npm/Vite tree), checks the `taskkill` exit code, and waits until the process is confirmed gone. Ownership records are removed only after confirmed termination or confirmed absence (missing PID, or a reused PID with a different creation time). Validation or termination failures are reported as `[FAIL]` and the record is kept — an unrelated process is never killed. Finally, ports 8000 and 5173 are verified and any remaining listener is reported without being killed. Repeated stops are safe and idempotent. Closing the launcher does not stop anything.
 
 ### One-time setup (Windows PowerShell)
 
@@ -82,14 +82,18 @@ cd ../backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --por
 
 | Symptom | What to check |
 | --- | --- |
-| Notepad opens with `launcher-error.txt` saying prerequisites are missing | Run the one-time setup commands listed in that report. Nothing is installed automatically. |
-| `Port 8000 is already in use` / `Port 5173 is already in use` | Another program (or an older Futurionyx process started manually) holds the port. Close it (e.g. `Get-NetTCPConnection -LocalPort 8000 -State Listen` then stop that process) and run the launcher again. |
-| Notepad opens saying the backend did not become ready | Read `data\logs\launcher-error.txt`, then `data\logs\backend.err.log`. Reinstall backend packages: `cd backend` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. If the venv was moved or its base Python was upgraded, delete `backend\.venv` and repeat the one-time setup. |
-| Notepad opens saying the frontend did not become ready | Read `data\logs\frontend.out.log` / `frontend.err.log`. Re-run `cd frontend` and `npm install` (Node.js 20+ is required). |
-| Browser opens but the page shows "Cannot reach the Futurionyx server" | The backend did not start or is on another port. Check `data\logs\backend.err.log`, verify http://127.0.0.1:8000/api/health responds, then run `stop-futurionyx.bat` and `start-futurionyx.bat` again. |
+| Notepad opens with a `launcher-error-*.txt` report | Read the report: it lists the problem and the last lines of the relevant logs. Reports are stored in `data\logs\` (or `%TEMP%\Futurionyx\<repo-hash>\logs\` when the repository log directory is not writable). |
+| Report says prerequisites are missing | Run the one-time setup commands listed in the report. Nothing is installed automatically. |
+| `Port conflict` / port 8000 or 5173 already in use | Another program (including another Vite app on 5173, which lacks the Futurionyx identity header) holds the port. Close it or free the port (for example `Get-NetTCPConnection -LocalPort 8000 -State Listen`) and run the launcher again. Vite is configured with `strictPort`, so Futurionyx itself will not move to 5174. |
+| Report says the backend did not become ready or exited | The report includes `backend.err.log` / `backend.out.log` tails. Reinstall backend packages: `cd backend` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. If the venv was moved or its base Python was upgraded, delete `backend\.venv` and repeat the one-time setup. |
+| Report says the frontend did not become ready or exited | The report includes `frontend.out.log` / `frontend.err.log` tails. Check that port 5173 is free and re-run `cd frontend` and `npm install` (Node.js 20+ is required). |
+| Report title `Launcher busy` | Another launch or stop is holding the launcher lock (wait up to 75 s). If no other launcher is running, the lock was held by a crashed process; Windows releases it automatically — run the launcher again. |
+| Logs/reports are under `%TEMP%\Futurionyx\<hash>\logs` instead of `data\logs` | The repository `data\logs` directory could not be created or written (for example read-only checkout or permissions). Fix permissions if you want state in the repo; the stop script checks both locations. |
+| Browser opens but the page shows "Cannot reach the Futurionyx server" | The backend did not start or is on another port. Check the newest `launcher-error-*.txt` and `backend.err.log`, verify http://127.0.0.1:8000/api/health responds, then run `stop-futurionyx.bat` and `start-futurionyx.bat` again. |
 | Blank page on http://127.0.0.1:8000 (single-port mode) | `frontend/dist` is missing or stale — run `cd frontend` and `npm run build`. The dev server at http://localhost:5173 does not need a build. |
-| `stop-futurionyx.bat` reports a port is still in use | That service was started outside the launcher (for example manually in a terminal); close that terminal or stop the process yourself. |
-| `curl.exe` is missing | The launcher automatically falls back to PowerShell for readiness checks; no action needed. |
+| `stop-futurionyx.bat` prints `[FAIL] Could not stop ... ownership record kept` | `taskkill` failed (for example access denied) or ownership validation failed; the service is still running and its record was intentionally kept. Check the PID/record in the log directory, or stop the process manually. Unrelated processes are never killed. |
+| `stop-futurionyx.bat` prints `[WARN] Port ... is still in use ... not killed` | An unrelated listener is using the port, or only a wrapper process was killed leaving a child behind. The stop script does not kill unverified processes; close it manually (Task Manager) and run the launcher again. |
+| Stale `*.owner.json` or legacy `*.pid` files | Handled automatically: stale records for absent PIDs or reused PIDs (creation-time mismatch) are cleared without killing anything; legacy bare `.pid` files are removed and never used for termination. |
 | Want a clean slate | Run `stop-futurionyx.bat`, then delete the `data\` folder (next start recreates an empty local database). Export your data first from **Settings → Export JSON** if you want a backup. |
 
 ### Run the tests
@@ -102,9 +106,14 @@ cd backend
 # Frontend unit/component tests
 cd ..\frontend
 npm test
+
+# Launcher unit tests (safe, mocked, isolated) and safe Windows integration tests
+cd ..
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\tests\Run-LauncherTests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\tests\Run-LauncherIntegrationTests.ps1
 ```
 
-The backend suite currently contains **129 tests** covering document parsing, extraction, quality analysis, AI providers, industry/job intelligence, matching, discovery, evidence bank, career planning, Studio revisions, exports, persistence, isolation and a real-resume end-to-end flow. The frontend suite contains **28 Vitest + Testing Library tests** covering formatting helpers, the API client, diffing and the shared design-system components. See [Testing](#7-testing) for details.
+The backend suite currently contains **129 tests** covering document parsing, extraction, quality analysis, AI providers, industry/job intelligence, matching, discovery, evidence bank, career planning, Studio revisions, exports, persistence, isolation and a real-resume end-to-end flow. The frontend suite contains **28 Vitest + Testing Library tests** covering formatting helpers, the API client, diffing and the shared design-system components. The launcher has **36 unit tests** (ownership validation, PID reuse, locking, rollback, error reporting, stop failures) and **6 safe Windows integration tests** (real launch/reuse/stop, concurrent launches, launch overlapping stop, unrelated app on 5173, Vite `strictPort`, record-write rollback and orphan reporting). Integration tests require ports 8000 and 5173 to be free (they stop launcher-managed services first and abort rather than touch unrelated listeners), isolate the backend database with `FUTURIONYX_DATA_DIR`, and clean up only test-created state. See [Testing](#7-testing) for details.
 
 ### Configuration (optional)
 
@@ -245,7 +254,18 @@ cd backend
 # Frontend (Vitest + Testing Library, jsdom)
 cd ..\frontend
 npm test
+
+# Launcher unit tests (safe, mocked, isolated)
+cd ..
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\tests\Run-LauncherTests.ps1
+
+# Launcher safe Windows integration tests (real services on 8000/5173; requires free ports)
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher\tests\Run-LauncherIntegrationTests.ps1
 ```
+
+The launcher unit suite (36 tests, `launcher/tests/Run-LauncherTests.ps1`) runs against isolated temporary directories and mocks. It covers ownership validation and Windows PID-reuse simulation, wrong executable/repository root/creation time/command line, unrelated `uvicorn`/`vite`/`npm run dev` processes, stop-script taskkill failures and forged records, backend/frontend timeout and launch-failure rollback, record-write failures, pre-existing service preservation, prerequisite failure without installs/deletions, unwritable `data\logs` fallback to `%TEMP%\Futurionyx`, unique diagnostic reports, mutex contention, concurrent-launch waiting, stale/abandoned lock recovery, and Vite `strictPort`/identity-header configuration.
+
+The launcher integration suite (6 tests, `launcher/tests/Run-LauncherIntegrationTests.ps1`) exercises the real batch launcher, PowerShell entry points and Vite/uvicorn services: fresh launch with ownership verification and reuse, stop and repeated stop; two concurrent launches; a launch overlapping a stop; an unrelated app occupying 5173 (not misidentified by `/src/main.tsx`, with Vite refusing to move to 5174); an ownership-record write failure triggering real rollback; and an orphaned frontend wrapper being reported without blindly killing its child. It refuses to run if an unrelated process holds port 8000 or 5173, isolates the backend database via `FUTURIONYX_DATA_DIR`, and removes only test-created state.
 
 The backend suite (129 tests) takes ~80 seconds (includes PDF/DOCX generation and many API flows). Tests never call real AI or job-board services: HTTP is mocked with `httpx.MockTransport`, and the real-resume tests skip automatically if `local/Adarsh_resume.pdf` is absent (for example on a fresh clone or in CI).
 
@@ -278,7 +298,8 @@ Coverage by file:
 - **Single SQLite connection-per-operation model** is good for local single-user use; a multi-user deployment should move to PostgreSQL and proper migrations (current migrations are additive and automatic).
 - **Frontend bundle** is a single ~540 kB JavaScript chunk (~151 kB gzip); route-level code splitting would improve first load.
 - **Accessibility & i18n:** skip link, keyboard-visible focus rings, semantic landmarks, labelled dialogs (Escape/backdrop close, scroll lock), ARIA live regions for toasts/alerts and responsive layouts down to 375 px are in place; a formal WCAG audit and localisation are still pending.
-- **Launcher is Windows-only.** `start-futurionyx.bat` targets Windows 10/11 `cmd.exe`; macOS/Linux users should follow the manual commands in section 1.
+- **Launcher is Windows-only.** `start-futurionyx.bat` / `stop-futurionyx.bat` target Windows 10/11 with built-in Windows PowerShell 5.1; macOS/Linux users should follow the manual commands in section 1.
+- **Launcher process management limits:** Windows Job Objects were evaluated but not used — killing a job when its last handle closes would require a persistent broker process or suspended-process assignment, which is disproportionate for a local launcher. Instead the launcher uses strict ownership records (PID + creation time + executable + exact command line + repository root + service/port), a named-mutex lock and verified `taskkill /T` termination with rollback. Remaining edge cases: if only a wrapper process (frontend `cmd.exe` or the venv Python redirector) is killed externally, its children can keep running as orphans; the stop script detects the absent PID, clears the stale record and reports the port as still in use rather than killing an unverified process. A hard crash in the very small window between `Start-Process` and writing the ownership record could leave an untracked process that the stop script also refuses to kill. Diagnostics (`launcher-error-*.txt`) accumulate until removed manually. The mutex is session-local (`Local\`), which covers normal single-user desktop use.
 - **No background jobs:** nothing runs while you are not using the app (by design for cost/privacy).
 
 ### Suggested next increments
@@ -295,7 +316,7 @@ Coverage by file:
 ## 9. Git & development safeguards
 
 - The project was moved into the Futurionyx folder and versioned for the first time for the PR to the private repository `adarsh9493/futurionyx`: base branch `main`, feature branch `feature/futurionyx-platform` (PR opened, not merged).
-- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports. The Windows launcher (`start-futurionyx.bat`) and its companion stop script (`stop-futurionyx.bat`), the frontend redesign and the frontend tests are tracked in Git. Launcher runtime logs and PID files live under `data\logs\` and are ignored with the rest of `data/`.
+- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports. The Windows launcher (`start-futurionyx.bat`), its companion stop script (`stop-futurionyx.bat`), the launcher PowerShell module and scripts (`launcher\FuturionyxLauncher.psm1`, `launcher\start.ps1`, `launcher\stop.ps1`, `launcher\run-frontend.cmd`), the launcher test suites (`launcher\tests\`), the frontend redesign and the frontend tests are tracked in Git. Launcher runtime logs, ownership records (`*.owner.json`) and diagnostic reports live under `data\logs\` and are ignored with the rest of `data/`.
 - Before any future commit, verify with `git status --ignored` that `local/` and `data/` are ignored and never stage them (`git add -f local/...` is forbidden). The pre-push check used for this PR is documented in the PR description.
 
 See `docs/ARCHITECTURE.md` for deeper technical detail and `docs/PHASES.md` for the phase-by-phase status report.
