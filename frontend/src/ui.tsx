@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Check, CheckCircle2, Info, RefreshCw, X } from "lucide-react";
+import { PALETTE } from "./theme";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -27,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toast-wrap" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={cx("toast", t.kind === "error" && "error", t.kind === "success" && "success")}>
+          <div key={t.id} className={cx("toast", t.kind === "error" && "error", t.kind === "success" && "success")} role={t.kind === "error" ? "alert" : "status"}>
             {t.kind === "error" ? <AlertTriangle /> : t.kind === "success" ? <CheckCircle2 /> : <Info />}
             <span className="grow">{t.message}</span>
             <button className="btn-link" style={{ color: "inherit", opacity: 0.7 }} onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))} aria-label="Dismiss">
@@ -81,7 +82,16 @@ export function useAsync<T>(loader: () => Promise<T>, deps: React.DependencyList
 /* Primitives                                                          */
 /* ------------------------------------------------------------------ */
 export type Tone = "indigo" | "teal" | "green" | "amber" | "rose" | "violet" | "slate" | "neutral";
-const TONE_HEX: Record<string, string> = { green: "#10b981", teal: "#0d9488", indigo: "#6366f1", violet: "#8b5cf6", amber: "#f59e0b", rose: "#e11d48", slate: "#64748b", neutral: "#94a3b8" };
+const TONE_HEX: Record<string, string> = {
+  green: PALETTE.success,
+  teal: PALETTE.teal,
+  indigo: PALETTE.indigo600,
+  violet: PALETTE.indigo500,
+  amber: PALETTE.warning,
+  rose: PALETTE.error,
+  slate: PALETTE.slate400,
+  neutral: PALETTE.slate400,
+};
 
 export function toneForScore(score: number | null | undefined): Tone {
   if (score == null) return "slate";
@@ -121,10 +131,11 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   block?: boolean;
 };
 
-export function Button({ variant = "secondary", size = "md", loading, block, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", loading, block, className, children, disabled, type = "button", ...rest }: ButtonProps) {
+  const lightSpinner = variant === "secondary" || variant === "ghost" || variant === "danger";
   return (
-    <button className={cx("btn", `btn-${variant}`, size === "sm" && "btn-sm", size === "lg" && "btn-lg", block && "btn-block", className)} disabled={disabled || loading} {...rest}>
-      {loading && <span className="spinner light" style={{ borderTopColor: variant === "secondary" || variant === "ghost" ? "#5b5bf0" : undefined, borderColor: variant === "secondary" || variant === "ghost" ? "#dfe3f3" : undefined }} />}
+    <button type={type} className={cx("btn", `btn-${variant}`, size === "sm" && "btn-sm", size === "lg" && "btn-lg", block && "btn-block", className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading && <span className="spinner light" style={lightSpinner ? { borderColor: PALETTE.border, borderTopColor: PALETTE.indigo600 } : undefined} />}
       {children}
     </button>
   );
@@ -154,9 +165,9 @@ export function ScoreRing({ score, size = 112, stroke = 10, label, tone, max = 1
   const c = 2 * Math.PI * r;
   const color = TONE_HEX[tone || toneForScore(score)] || TONE_HEX.indigo;
   return (
-    <div className="score-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#edf0f7" strokeWidth={stroke} />
+    <div className="score-ring" style={{ width: size, height: size }} role="img" aria-label={`${label || "Score"}: ${score == null ? "not available" : `${Math.round(value * 10) / 10} out of ${max}`}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden focusable="false">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={PALETTE.border} strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: "stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)" }} />
       </svg>
       <div className="score-ring-center">
@@ -169,11 +180,15 @@ export function ScoreRing({ score, size = 112, stroke = 10, label, tone, max = 1
 
 export function Loading({ label = "Loading…", compact }: { label?: string; compact?: boolean }) {
   return (
-    <div className="loading" style={compact ? { padding: "12px 8px" } : undefined}>
-      <span className="spinner" />
+    <div className="loading" style={compact ? { padding: "12px 8px" } : undefined} role="status" aria-live="polite">
+      <span className="spinner" aria-hidden />
       <span>{label}</span>
     </div>
   );
+}
+
+export function Skeleton({ className, width, height, radius, style }: { className?: string; width?: number | string; height?: number | string; radius?: number | string; style?: React.CSSProperties }) {
+  return <div className={cx("skeleton", className)} aria-hidden style={{ width, height, borderRadius: radius, ...style }} />;
 }
 
 export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -212,21 +227,27 @@ export function Callout({ kind = "info", children }: { kind?: "info" | "warn" | 
 }
 
 export function Modal({ open, title, onClose, children, footer, wide }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open, onClose]);
   if (!open) return null;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={cx("modal", wide && "wide")} role="dialog" aria-modal="true">
+      <div className={cx("modal", wide && "wide")} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-head">
-          <h3 style={{ fontSize: 17, fontWeight: 750 }}>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <h3 id={titleId}>{title}</h3>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
             <X size={17} />
           </button>
         </div>
@@ -241,7 +262,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: Array
   return (
     <div className="tabs" role="tablist">
       {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={active === t.id} className={cx("tab", active === t.id && "active")} onClick={() => onChange(t.id)}>
+        <button key={t.id} type="button" role="tab" aria-selected={active === t.id} className={cx("tab", active === t.id && "active")} onClick={() => onChange(t.id)}>
           {t.icon}
           {t.label}
           {t.count != null && <span className="tab-count">{t.count}</span>}

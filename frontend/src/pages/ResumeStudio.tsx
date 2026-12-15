@@ -27,6 +27,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, DiffText, EmptyState, ErrorBanner, Field, Loading, Tabs, useAsync, useToast, type Tone } from "../ui";
 import { formatDate, timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 const CHANGE_META: Record<string, { label: string; tone: Tone }> = {
   rewrite_summary: { label: "Summary rewrite", tone: "indigo" },
@@ -294,7 +295,7 @@ export default function ResumeStudio() {
         {/* Left: builder + sets */}
         <div className="stack-lg" style={{ minWidth: 0 }}>
           <Card>
-            <CardHead title="1 · Choose the base resume" sub="Suggestions are generated against this version. Nothing is changed until you accept and apply." icon={<FileText size={17} color="#5b5bf0" />} />
+            <CardHead title="1 · Choose the base resume" sub="Suggestions are generated against this version. Nothing is changed until you accept and apply." icon={<FileText size={17} color={PALETTE.indigo600} />} />
             {resumesRes.loading && !resumesRes.data ? <Loading compact /> : resumes.length === 0 ? (
               <Callout kind="warn">
                 You have no resume yet. <Link to="/resume" className="btn-link">Upload one or build from your profile →</Link>
@@ -316,7 +317,7 @@ export default function ResumeStudio() {
           </Card>
 
           <Card>
-            <CardHead title="2 · Choose what to tailor for" sub="Target skills determine the summary focus and which evidenced skills are added." icon={<Target size={17} color="#0d9488" />} />
+            <CardHead title="2 · Choose what to tailor for" sub="Target skills determine the summary focus and which evidenced skills are added." icon={<Target size={17} color={PALETTE.teal} />} />
             <Tabs
               tabs={[
                 { id: "role" as const, label: "Target role", icon: <BriefcaseBusiness /> },
@@ -376,7 +377,7 @@ export default function ResumeStudio() {
           </Card>
 
           <Card>
-            <CardHead title="Review proposals & apply" sub="Only accepted changes are applied — to a brand-new version." icon={<GitCompare size={17} color="#7c3aed" />} />
+            <CardHead title="Review proposals & apply" sub="Only accepted changes are applied — to a brand-new version." icon={<GitCompare size={17} color={PALETTE.indigo500} />} />
             {setLoading && !setDetail ? (
               <Loading label="Loading change set…" />
             ) : setError ? (
@@ -415,7 +416,7 @@ export default function ResumeStudio() {
                 )}
 
                 {!applied && (
-                  <div className="between" style={{ background: "#f8f9ff", border: "1px solid #e0e4fb", borderRadius: 13, padding: "11px 13px" }}>
+                  <div className="between" style={{ background: PALETTE.indigoTint, border: `1px solid ${PALETTE.indigo200}`, borderRadius: 13, padding: "11px 13px" }}>
                     <div className="small">
                       <strong>{acceptedCount} accepted</strong> change{acceptedCount === 1 ? "" : "s"} ready to apply{setDetail.counts.proposed > 0 ? ` · ${setDetail.counts.proposed} still awaiting your review` : ""}.
                       <div className="tiny muted mt-1">Applying creates a new version with the next version number. Unaccepted or rejected proposals are not applied.</div>
@@ -434,7 +435,7 @@ export default function ResumeStudio() {
                       <div className="evidence-box">
                         <div className="ev-label"><Lightbulb size={11} /> Keywords in the target not added to your resume ({setDetail.keyword_gaps.length})</div>
                         <div className="row" style={{ gap: 6 }}>
-                          {setDetail.keyword_gaps.map((g: any) => <span className="chip" key={g.skill} title={g.note} style={{ background: "#fff7e8", borderColor: "#f5dfb8", color: "#8a4d08" }}>{g.skill}</span>)}
+                          {setDetail.keyword_gaps.map((g: any) => <span className="chip" key={g.skill} title={g.note} style={{ background: PALETTE.warningSoft, borderColor: PALETTE.warningBorder, color: PALETTE.warningDark }}>{g.skill}</span>)}
                         </div>
                         <div className="tiny muted mt-1">These were deliberately <strong>not</strong> inserted because no evidence supports them yet. Learn them (see Skills Gap Analysis) before claiming them.</div>
                       </div>
@@ -526,7 +527,7 @@ export default function ResumeStudio() {
                                 {editable && <Button size="sm" onClick={() => { setEditingId(c.id); setEditText(c.proposed_text); }}><Pencil /> Edit</Button>}
                                 <Button size="sm" variant="ghost" loading={busyChange === c.id} onClick={() => review(c, "reset")}><RotateCcw /> Reset to proposal</Button>
                                 <Button size="sm" variant="danger" loading={busyChange === c.id} onClick={() => review(c, "reject")}><X /> Reject</Button>
-                                <span className="tiny" style={{ marginLeft: "auto", color: "#047857" }}><CheckCircle2 size={12} style={{ verticalAlign: "-2px" }} /> Will be applied to a new version</span>
+                                <span className="tiny" style={{ marginLeft: "auto", color: PALETTE.successDark }}><CheckCircle2 size={12} style={{ verticalAlign: "-2px" }} /> Will be applied to a new version</span>
                               </>
                             )}
                             {c.status === "rejected" && (
@@ -549,13 +550,13 @@ export default function ResumeStudio() {
         {/* Right rail */}
         <div className="stack-lg" style={{ position: "sticky", top: 84 }}>
           <Card>
-            <CardHead title="Previous change sets" sub="Click to review or revisit" icon={<History size={17} color="#64748b" />} actions={<Button size="sm" variant="ghost" onClick={() => setsRes.reload()} title="Refresh"><RefreshCw /></Button>} />
+            <CardHead title="Previous change sets" sub="Click to review or revisit" icon={<History size={17} color={PALETTE.textSecondary} />} actions={<Button size="sm" variant="ghost" onClick={() => setsRes.reload()} title="Refresh"><RefreshCw /></Button>} />
             {setsRes.loading && !setsRes.data ? <Loading compact /> : changeSets.length === 0 ? (
               <div className="muted small">No proposal sets yet. Generate your first one on the left.</div>
             ) : (
               <div className="stack-sm">
                 {changeSets.map((s: any) => (
-                  <button key={s.id} onClick={() => { setParams({ set: s.id }); loadSet(s.id); }} className="list-row" style={{ border: `1px solid ${setDetail?.id === s.id ? "#a5b4fc" : "var(--border)"}`, background: setDetail?.id === s.id ? "#f5f6ff" : "#fff", borderRadius: 12, textAlign: "left", width: "100%", alignItems: "flex-start" }}>
+                  <button key={s.id} onClick={() => { setParams({ set: s.id }); loadSet(s.id); }} className="list-row" style={{ border: `1px solid ${setDetail?.id === s.id ? PALETTE.indigo300 : "var(--border)"}`, background: setDetail?.id === s.id ? PALETTE.indigo50 : PALETTE.surface, borderRadius: 12, textAlign: "left", width: "100%", alignItems: "flex-start" }}>
                     <div className="grow">
                       <div className="strong small">{s.target_label}</div>
                       <div className="row mt-1" style={{ gap: 5 }}>
@@ -571,7 +572,7 @@ export default function ResumeStudio() {
           </Card>
 
           <Card>
-            <CardHead title="Reviewer's checklist" icon={<BadgeCheck size={17} color="#0d9488" />} />
+            <CardHead title="Reviewer's checklist" icon={<BadgeCheck size={17} color={PALETTE.teal} />} />
             <div className="stack-sm small muted">
               <div>• <strong>Read every change.</strong> Suggestions are generated from your evidence, but you know your work best.</div>
               <div>• <strong>Watch the grounding badges.</strong> Green “Grounded” means every number in the proposed text exists in your source content. Red means a number needs your verification.</div>
@@ -582,7 +583,7 @@ export default function ResumeStudio() {
           </Card>
 
           <Card>
-            <CardHead title="Export after applying" icon={<Download size={17} color="#5b5bf0" />} />
+            <CardHead title="Export after applying" icon={<Download size={17} color={PALETTE.indigo600} />} />
             <p className="muted small">Once a change set is applied, download the new version as a formatted <strong>DOCX</strong> or <strong>PDF</strong>, ready to submit. You can also export any earlier version from Resume Intelligence.</p>
             <div className="row mt-2"><Link to="/resume"><Button size="sm" variant="primary"><FileText /> Open Resume Intelligence</Button></Link></div>
           </Card>

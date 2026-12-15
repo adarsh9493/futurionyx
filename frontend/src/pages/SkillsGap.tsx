@@ -26,6 +26,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, EmptyState, ErrorBanner, Field, Loading, ProgressBar, ScoreRing, useAsync, useToast, type Tone } from "../ui";
 import { formatDate, sourceLabel, timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 function statusBadge(status: string): { tone: Tone; label: string } {
   if (status === "have") return { tone: "green", label: "You have this" };
@@ -36,7 +37,7 @@ function statusBadge(status: string): { tone: Tone; label: string } {
 function SkillRow({ e }: { e: any }) {
   const b = statusBadge(e.status);
   return (
-    <div className="evidence-box" style={{ background: "#fff" }}>
+    <div className="evidence-box" style={{ background: PALETTE.surface }}>
       <div className="between" style={{ alignItems: "flex-start" }}>
         <div className="row" style={{ gap: 7 }}>
           <span className="strong" style={{ fontSize: 13.6 }}>{e.skill}</span>
@@ -50,8 +51,8 @@ function SkillRow({ e }: { e: any }) {
           {e.bridges.map((br: any, i: number) => (
             <div key={i} className="small">
               <span className="chip" style={{ padding: "2px 8px", fontSize: 12 }}>{br.from_skill}</span>
-              <ArrowRight size={12} style={{ verticalAlign: "middle", margin: "0 5px", color: "#8b5cf6" }} />
-              <span className="strong" style={{ color: "#5b21b6" }}>{br.to_skill}</span>
+              <ArrowRight size={12} style={{ verticalAlign: "middle", margin: "0 5px", color: PALETTE.indigo400 }} />
+              <span className="strong" style={{ color: PALETTE.violetDark }}>{br.to_skill}</span>
               <span className="muted"> · {Math.round(br.strength * 100)}% credit — {br.why}</span>
             </div>
           ))}
@@ -181,7 +182,7 @@ export default function SkillsGap() {
       <div className="grid grid-2-1" style={{ alignItems: "start" }}>
         <div className="stack-lg" style={{ minWidth: 0 }}>
           <Card>
-            <div className="form-grid" style={{ gridTemplateColumns: "1fr 1.3fr auto", alignItems: "end" }}>
+            <div className="form-grid target-form">
               <Field label="Target industry">
                 <select className="select" value={industryId} onChange={(e) => { setIndustryId(e.target.value); setRole(""); }}>
                   {industries.map((i: any) => <option key={i.id} value={i.id}>{i.name}</option>)}
@@ -248,15 +249,15 @@ export default function SkillsGap() {
               {/* Transferable */}
               {(report.transferable_skills?.length > 0 || report.relevant_experience?.length > 0) && (
                 <Card>
-                  <CardHead title="Your transferable strengths" sub="What already counts toward this target — and why." icon={<TrendingUp size={17} color="#7c3aed" />} />
+                  <CardHead title="Your transferable strengths" sub="What already counts toward this target — and why." icon={<TrendingUp size={17} color={PALETTE.indigo500} />} />
                   {report.transferable_skills?.length > 0 && (
                     <div className="stack-sm">
                       {report.transferable_skills.map((t: any, i: number) => (
-                        <div key={i} className="evidence-box" style={{ background: "#fbf9ff", borderColor: "#e7defb" }}>
+                        <div key={i} className="evidence-box" style={{ background: PALETTE.violetSoft, borderColor: PALETTE.violetBorder }}>
                           <div className="row" style={{ gap: 6 }}>
                             <span className="chip" style={{ padding: "2px 8px", fontSize: 12 }}>{t.from_skill}</span>
-                            <ArrowRight size={13} color="#8b5cf6" />
-                            <span className="strong small" style={{ color: "#5b21b6" }}>{t.to_skill}</span>
+                            <ArrowRight size={13} color={PALETTE.indigo400} />
+                            <span className="strong small" style={{ color: PALETTE.violetDark }}>{t.to_skill}</span>
                             <Badge tone={t.importance === "essential" ? "violet" : "neutral"}>{t.importance}</Badge>
                             <Badge tone="neutral">{t.strength_label}</Badge>
                           </div>
@@ -272,7 +273,7 @@ export default function SkillsGap() {
                       <div className="stack-sm">
                         {report.relevant_experience.map((r: any, i: number) => (
                           <div key={i} className="evidence-box">
-                            <div className="small" style={{ color: "#2a3350" }}>{r.text}</div>
+                            <div className="small" style={{ color: PALETTE.text }}>{r.text}</div>
                             <div className="tiny faint mt-1">{r.source} · relevance {r.relevance}%</div>
                           </div>
                         ))}
@@ -284,14 +285,14 @@ export default function SkillsGap() {
 
               {/* Essentials vs advantages */}
               <Card>
-                <CardHead title="Essential skills for this target" sub="Required by the industry/role profile. Missing essentials are the priority — optional advantages come second." icon={<ListChecks size={17} color="#5b5bf0" />} />
+                <CardHead title="Essential skills for this target" sub="Required by the industry/role profile. Missing essentials are the priority — optional advantages come second." icon={<ListChecks size={17} color={PALETTE.indigo600} />} />
                 <div className="stack-sm">
                   {report.required_skills.map((e: any, i: number) => <SkillRow e={e} key={i} />)}
                 </div>
               </Card>
 
               <Card>
-                <CardHead title="Optional advantages" sub="Preferred or nice-to-have. Valuable, but never worth delaying essential gaps for." icon={<Lightbulb size={17} color="#d97706" />} />
+                <CardHead title="Optional advantages" sub="Preferred or nice-to-have. Valuable, but never worth delaying essential gaps for." icon={<Lightbulb size={17} color={PALETTE.warning} />} />
                 {report.preferred_skills.length === 0 ? <div className="muted small">No preferred skills are defined for this target.</div> : (
                   <div className="grid grid-2" style={{ gap: 10 }}>
                     {report.preferred_skills.map((e: any, i: number) => <SkillRow e={e} key={i} />)}
@@ -302,10 +303,10 @@ export default function SkillsGap() {
               {/* Recommended technologies */}
               {report.recommended_technologies?.length > 0 && (
                 <Card>
-                  <CardHead title="Recommended technologies & tools" sub="Frequently used in this industry, not yet evidenced in your profile." icon={<Wrench size={17} color="#0d9488" />} />
+                  <CardHead title="Recommended technologies & tools" sub="Frequently used in this industry, not yet evidenced in your profile." icon={<Wrench size={17} color={PALETTE.teal} />} />
                   <div className="grid grid-2" style={{ gap: 10 }}>
                     {report.recommended_technologies.map((t: any) => (
-                      <div key={t.name} className="evidence-box" style={{ background: "#fff" }}>
+                      <div key={t.name} className="evidence-box" style={{ background: PALETTE.surface }}>
                         <div className="strong small">{t.name}</div>
                         <div className="small muted mt-1">{t.why}</div>
                       </div>
@@ -317,10 +318,10 @@ export default function SkillsGap() {
               {/* Project ideas */}
               {report.project_ideas?.length > 0 && (
                 <Card>
-                  <CardHead title="Practical project ideas" sub="Portfolio evidence that makes your capability visible — especially valuable when changing industries." icon={<FolderGit2 size={17} color="#7c3aed" />} />
+                  <CardHead title="Practical project ideas" sub="Portfolio evidence that makes your capability visible — especially valuable when changing industries." icon={<FolderGit2 size={17} color={PALETTE.indigo500} />} />
                   <div className="stack-sm">
                     {report.project_ideas.map((p: any, i: number) => (
-                      <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+                      <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                         <div className="between" style={{ alignItems: "flex-start" }}>
                           <div className="strong small">{p.title}</div>
                           {p.skill && <Badge tone="violet">Focus: {p.skill}</Badge>}
@@ -336,14 +337,14 @@ export default function SkillsGap() {
               {/* Learning resources */}
               {report.learning_resources?.length > 0 && (
                 <Card>
-                  <CardHead title="Learning resources" sub="Curated starting points. Verify availability and cost with each provider — Futurionyx is not affiliated with them." icon={<BookOpen size={17} color="#5b5bf0" />} />
+                  <CardHead title="Learning resources" sub="Curated starting points. Verify availability and cost with each provider — Futurionyx is not affiliated with them." icon={<BookOpen size={17} color={PALETTE.indigo600} />} />
                   <div className="stack">
                     {report.learning_resources.map((group: any) => (
                       <div key={group.skill}>
                         <div className="row mb-1" style={{ gap: 8 }}><span className="strong small">{group.skill}</span><span className="tiny faint">{group.why}</span></div>
                         <div className="grid grid-2" style={{ gap: 10 }}>
                           {group.resources.map((r: any) => (
-                            <div key={r.url} className="evidence-box" style={{ background: "#fff" }}>
+                            <div key={r.url} className="evidence-box" style={{ background: PALETTE.surface }}>
                               <div className="between" style={{ alignItems: "flex-start" }}>
                                 <div className="strong small">{r.title}</div>
                                 <Badge tone={r.cost?.toLowerCase().includes("free") && !r.cost.toLowerCase().includes("paid") ? "green" : "amber"}>{r.cost}</Badge>
@@ -367,7 +368,7 @@ export default function SkillsGap() {
         {/* Right rail */}
         <div className="stack-lg" style={{ position: "sticky", top: 84 }}>
           <Card>
-            <CardHead title="Your targets" sub="From your profile" icon={<Target size={17} color="#5b5bf0" />} />
+            <CardHead title="Your targets" sub="From your profile" icon={<Target size={17} color={PALETTE.indigo600} />} />
             {profile?.target_industries?.length || profile?.target_job_titles?.length ? (
               <div className="stack-sm">
                 <div className="row">{(profile?.target_industries || []).map((id: string) => <Badge key={id} tone="indigo">{industries.find((i: any) => i.id === id)?.name || id}</Badge>)}</div>
@@ -393,19 +394,19 @@ export default function SkillsGap() {
           </Card>
 
           <Card>
-            <CardHead title="Recent analyses" sub="Saved gap reports" icon={<Clock size={17} color="#64748b" />} />
+            <CardHead title="Recent analyses" sub="Saved gap reports" icon={<Clock size={17} color={PALETTE.textSecondary} />} />
             {reportsRes.loading && !reportsRes.data ? <Loading compact /> : (reportsRes.data?.reports || []).length === 0 ? (
               <div className="muted small">No saved analyses yet. Run your first one.</div>
             ) : (
               <div className="stack-sm">
                 {(reportsRes.data?.reports || []).map((r: any) => (
-                  <button key={r.id} onClick={() => loadReport(r.id)} className="list-row" style={{ border: `1px solid ${report?.id === r.id ? "#a5b4fc" : "var(--border)"}`, background: report?.id === r.id ? "#f5f6ff" : "#fff", borderRadius: 12, textAlign: "left", width: "100%" }}>
+                  <button key={r.id} onClick={() => loadReport(r.id)} className="list-row" style={{ border: `1px solid ${report?.id === r.id ? PALETTE.indigo300 : "var(--border)"}`, background: report?.id === r.id ? PALETTE.indigo50 : PALETTE.surface, borderRadius: 12, textAlign: "left", width: "100%" }}>
                     <ScoreRing score={r.readiness_score} size={42} stroke={4} />
                     <div className="grow">
                       <div className="strong small">{r.target?.label || r.industry_id}</div>
                       <div className="tiny faint">{timeAgo(r.created_at)} · {r.readiness_score}% ready</div>
                     </div>
-                    <ArrowRight size={14} color="#8a93ad" />
+                    <ArrowRight size={14} color={PALETTE.textSecondary} />
                   </button>
                 ))}
               </div>
@@ -413,7 +414,7 @@ export default function SkillsGap() {
           </Card>
 
           <Card>
-            <CardHead title="How readiness is calculated" icon={<Info size={17} color="#5b5bf0" />} />
+            <CardHead title="How readiness is calculated" icon={<Info size={17} color={PALETTE.indigo600} />} />
             <div className="stack-sm small muted">
               <div>• <strong>Have</strong> — the skill is in your profile, active resume or verified evidence bank (inferred resume skills count as partial until confirmed).</div>
               <div>• <strong>Transferable</strong> — you have a closely related skill from the same family or an established practice link; it earns partial credit and shows the bridge.</div>

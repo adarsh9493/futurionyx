@@ -27,6 +27,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, EmptyState, ErrorBanner, Field, Loading, Modal, ProgressBar, ScoreRing, Tabs, toneForScore, useAsync, useToast, type Tone } from "../ui";
 import { formatDate, sourceLabel, timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 type TabId = "saved" | "paste" | "search";
 
@@ -81,7 +82,7 @@ function PasteJobForm({ onCreated, onCancel }: { onCreated: (job: any) => void; 
         <strong>Manual paste is always available</strong> — no network required. Pasted listings are marked <em>Unverified</em>: Futurionyx cannot confirm a pasted role is still open, so always verify with the employer. Analysis is strictly opt-in (the <em>Match</em> action).
       </Callout>
       <Card>
-        <CardHead title="Paste a job description" sub="Capture the original description so requirements, skills and responsibilities can be extracted with excerpts." icon={<FileText size={17} color="#5b5bf0" />} />
+        <CardHead title="Paste a job description" sub="Capture the original description so requirements, skills and responsibilities can be extracted with excerpts." icon={<FileText size={17} color={PALETTE.indigo600} />} />
         <div className="form-grid">
           <Field label="Employer" hint="Company or organization name."><input className="input" value={form.employer} onChange={(e) => set({ employer: e.target.value })} placeholder="e.g. Example Health" /></Field>
           <Field label="Job title"><input className="input" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Registered Nurse - Medical-Surgical" /></Field>
@@ -168,7 +169,7 @@ function SearchJobsTab({ existingUrls, onSaved, onPasteFallback }: { existingUrl
         <strong>Live research is best-effort.</strong> Searches send only your keywords and location to the selected public job board (never your resume or profile). Listings come from those boards as-is; <strong>availability is not guaranteed</strong>, and every result records its source, URL and retrieval date. If a source is unavailable, paste the job description manually instead.
       </Callout>
       <Card>
-        <CardHead title="Search public job boards" sub="Find real listings, review them, then save the ones worth analysing." icon={<Search size={17} color="#5b5bf0" />} />
+        <CardHead title="Search public job boards" sub="Find real listings, review them, then save the ones worth analysing." icon={<Search size={17} color={PALETTE.indigo600} />} />
         <div className="form-grid">
           <Field label="Keywords / job title"><input className="input" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="e.g. validation engineer, registered nurse, data analyst" /></Field>
           <Field label="Location" optional hint="City or country. Remote roles are kept even when they differ from the location filter."><input className="input" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Munich, Germany, Remote" /></Field>
@@ -202,7 +203,7 @@ function SearchJobsTab({ existingUrls, onSaved, onPasteFallback }: { existingUrl
           <CardHead
             title={`${result.results.length} listing${result.results.length === 1 ? "" : "s"} from ${result.source_label}`}
             sub={`Retrieved ${formatDate(result.retrieved_at)} · ${result.total_considered} listings scanned · ranked by keyword relevance to "${query}"`}
-            icon={<Globe size={17} color="#0d9488" />}
+            icon={<Globe size={17} color={PALETTE.teal} />}
           />
           {result.results.length === 0 ? (
             <EmptyState icon={<Search />} title="No results matched" description="No listings from this source matched your keywords right now. Try broader terms, remove the location filter, or paste a job description manually." action={<Button onClick={onPasteFallback}>Paste a job description</Button>} />
@@ -211,7 +212,7 @@ function SearchJobsTab({ existingUrls, onSaved, onPasteFallback }: { existingUrl
               {result.results.map((r: any, i: number) => {
                 const saved = existingUrls.has(r.source_url);
                 return (
-                  <div key={`${r.source_url}-${i}`} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: "13px 15px", background: "#fff" }}>
+                  <div key={`${r.source_url}-${i}`} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: "13px 15px", background: PALETTE.surface }}>
                     <div className="between" style={{ alignItems: "flex-start" }}>
                       <div className="grow">
                         <div className="row" style={{ gap: 7 }}>
@@ -230,7 +231,7 @@ function SearchJobsTab({ existingUrls, onSaved, onPasteFallback }: { existingUrl
                     </div>
                     <details className="mt-2" open={expanded === r.source_url} onToggle={(e) => setExpanded((e.target as HTMLDetailsElement).open ? r.source_url : null)}>
                       <summary className="tiny faint" style={{ cursor: "pointer" }}>View description snippet ({r.description?.length || 0} chars)</summary>
-                      <div className="pre-wrap small muted mt-2" style={{ maxHeight: 220, overflow: "auto", background: "#fafbfe", border: "1px solid var(--border)", borderRadius: 10, padding: 10 }}>{r.description?.slice(0, 2500)}{r.description?.length > 2500 ? "…" : ""}</div>
+                      <div className="pre-wrap small muted mt-2" style={{ maxHeight: 220, overflow: "auto", background: PALETTE.surfaceTint, border: "1px solid var(--border)", borderRadius: 10, padding: 10 }}>{r.description?.slice(0, 2500)}{r.description?.length > 2500 ? "…" : ""}</div>
                     </details>
                   </div>
                 );
@@ -468,7 +469,7 @@ export default function JobMatching() {
                       <>
                         {/* Two separate scores */}
                         <Card>
-                          <CardHead title="Two different scores, side by side" sub="Resume quality describes your resume overall. Job compatibility describes fit for this specific role. Neither is an ATS score." icon={<Gauge size={17} color="#5b5bf0" />} />
+                          <CardHead title="Two different scores, side by side" sub="Resume quality describes your resume overall. Job compatibility describes fit for this specific role. Neither is an ATS score." icon={<Gauge size={17} color={PALETTE.indigo600} />} />
                           <div className="score-compare">
                             <div className="score-box">
                               <ScoreRing score={rq?.score} size={86} stroke={8} label={rq?.grade} />
@@ -479,7 +480,7 @@ export default function JobMatching() {
                                 <div className="tiny faint mt-1">Same score as the Resume Intelligence report for this version.</div>
                               </div>
                             </div>
-                            <div className="score-box" style={{ background: "linear-gradient(135deg,#f7f7ff,#f3f9ff)", borderColor: "#dfe3fb" }}>
+                            <div className="score-box surface-accent">
                               <ScoreRing score={detail.latest_match.overall_score} size={86} stroke={8} label="Match" />
                               <div>
                                 <div className="tiny faint" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Job-specific compatibility</div>
@@ -502,10 +503,10 @@ export default function JobMatching() {
                         {/* Missing qualifications */}
                         {report.missing_qualifications?.length > 0 && (
                           <Card>
-                            <CardHead title={`Missing or unverified qualifications (${report.missing_qualifications.length})`} sub="Honest gaps — never hidden, and never filled with invented claims." icon={<AlertTriangle size={17} color="#d97706" />} />
+                            <CardHead title={`Missing or unverified qualifications (${report.missing_qualifications.length})`} sub="Honest gaps — never hidden, and never filled with invented claims." icon={<AlertTriangle size={17} color={PALETTE.warning} />} />
                             <div className="stack-sm">
                               {report.missing_qualifications.map((q: any, i: number) => (
-                                <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+                                <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                                   <div className="row" style={{ gap: 6 }}>
                                     <Badge tone={q.importance === "required" ? "rose" : "amber"}>{q.importance}</Badge>
                                     <Badge tone="neutral">{q.type}</Badge>
@@ -520,7 +521,7 @@ export default function JobMatching() {
 
                         {/* Dimensions */}
                         <Card>
-                          <CardHead title="Why this score? Dimension-by-dimension" sub="Weights sum to 100. Each dimension explains its score and shows the evidence used." icon={<ListChecks size={17} color="#0d9488" />} />
+                          <CardHead title="Why this score? Dimension-by-dimension" sub="Weights sum to 100. Each dimension explains its score and shows the evidence used." icon={<ListChecks size={17} color={PALETTE.teal} />} />
                           <div className="stack-sm">
                             {dims.map((d: any) => {
                               const tone = d.percent >= 80 ? "green" : d.percent >= 60 ? "teal" : d.percent >= 40 ? "amber" : "rose";
@@ -544,7 +545,7 @@ export default function JobMatching() {
                                       <div className="stack-sm mt-2" style={{ gap: 6 }}>
                                         {d.evidence.map((e: any, i: number) => (
                                           <div key={i} className="evidence-box">
-                                            <div className="strong tiny" style={{ color: "#3b4666" }}>{e.text}</div>
+                                            <div className="strong tiny" style={{ color: PALETTE.textMuted }}>{e.text}</div>
                                             {e.detail && <div className="small muted mt-1">{e.detail}</div>}
                                           </div>
                                         ))}
@@ -560,12 +561,12 @@ export default function JobMatching() {
                         {/* Skills & transferable */}
                         <div className="grid grid-2">
                           <Card>
-                            <CardHead title="Skills alignment" sub={`${report.matched_skills.required.length} of ${detail.parsed_detail?.required_skills?.length || report.matched_skills.required.length + report.missing_required_skills.length} required skills evidenced`} icon={<BadgeCheck size={17} color="#0d9488" />} />
+                            <CardHead title="Skills alignment" sub={`${report.matched_skills.required.length} of ${detail.parsed_detail?.required_skills?.length || report.matched_skills.required.length + report.missing_required_skills.length} required skills evidenced`} icon={<BadgeCheck size={17} color={PALETTE.teal} />} />
                             <div className="stack-sm">
                               {report.matched_skills.required.map((m: any) => (
                                 <div key={m.skill} className="between" style={{ alignItems: "flex-start" }}>
                                   <div className="grow">
-                                    <div className="strong small"><CheckCircle2 size={13} color="#0d9488" style={{ verticalAlign: "-2px", marginRight: 5 }} />{m.skill}{m.matched_via !== m.skill ? <span className="muted"> ← “{m.matched_via}”</span> : ""}</div>
+                                    <div className="strong small"><CheckCircle2 size={13} color={PALETTE.teal} style={{ verticalAlign: "-2px", marginRight: 5 }} />{m.skill}{m.matched_via !== m.skill ? <span className="muted"> ← “{m.matched_via}”</span> : ""}</div>
                                     <div className="tiny faint">{m.status_label} — {m.evidence}</div>
                                   </div>
                                   <Badge tone={m.status === "inferred" ? "violet" : "green"}>{m.status_label.split(" ")[0]}{m.status === "inferred" ? " (70%)" : ""}</Badge>
@@ -574,31 +575,31 @@ export default function JobMatching() {
                               {report.matched_skills.preferred.map((m: any) => (
                                 <div key={`p-${m.skill}`} className="between" style={{ alignItems: "flex-start" }}>
                                   <div className="grow">
-                                    <div className="strong small"><CheckCircle2 size={13} color="#14b8a6" style={{ verticalAlign: "-2px", marginRight: 5 }} />{m.skill} <span className="muted tiny">· preferred</span></div>
+                                    <div className="strong small"><CheckCircle2 size={13} color={PALETTE.teal} style={{ verticalAlign: "-2px", marginRight: 5 }} />{m.skill} <span className="muted tiny">· preferred</span></div>
                                     <div className="tiny faint">{m.status_label} — {m.evidence}</div>
                                   </div>
                                   <Badge tone="teal">Matched</Badge>
                                 </div>
                               ))}
                               {report.missing_required_skills.map((s: string) => (
-                                <div key={`m-${s}`} className="between"><span className="small strong"><XCircle size={13} color="#e11d48" style={{ verticalAlign: "-2px", marginRight: 5 }} />{s}</span><Badge tone="rose">Not evidenced</Badge></div>
+                                <div key={`m-${s}`} className="between"><span className="small strong"><XCircle size={13} color={PALETTE.error} style={{ verticalAlign: "-2px", marginRight: 5 }} />{s}</span><Badge tone="rose">Not evidenced</Badge></div>
                               ))}
                               {report.missing_preferred_skills.map((s: string) => (
-                                <div key={`mp-${s}`} className="between"><span className="small"><XCircle size={13} color="#d97706" style={{ verticalAlign: "-2px", marginRight: 5 }} />{s}</span><Badge tone="amber">Preferred · not evidenced</Badge></div>
+                                <div key={`mp-${s}`} className="between"><span className="small"><XCircle size={13} color={PALETTE.warning} style={{ verticalAlign: "-2px", marginRight: 5 }} />{s}</span><Badge tone="amber">Preferred · not evidenced</Badge></div>
                               ))}
                             </div>
                           </Card>
 
                           <Card>
-                            <CardHead title="Transferable skills" sub="Where your existing experience bridges a gap" icon={<TrendingUp size={17} color="#7c3aed" />} />
+                            <CardHead title="Transferable skills" sub="Where your existing experience bridges a gap" icon={<TrendingUp size={17} color={PALETTE.indigo500} />} />
                             {report.transferable_skills?.length ? (
                               <div className="stack-sm">
                                 {report.transferable_skills.map((t: any, i: number) => (
-                                  <div key={i} className="evidence-box" style={{ background: "#fbf9ff", borderColor: "#e7defb" }}>
+                                  <div key={i} className="evidence-box" style={{ background: PALETTE.violetSoft, borderColor: PALETTE.violetBorder }}>
                                     <div className="row" style={{ gap: 6 }}>
                                       <span className="chip" style={{ padding: "2px 8px", fontSize: 12 }}>{t.from_skill}</span>
-                                      <ArrowRight size={13} color="#8b5cf6" />
-                                      <span className="strong small" style={{ color: "#5b21b6" }}>{t.to_skill}</span>
+                                      <ArrowRight size={13} color={PALETTE.indigo400} />
+                                      <span className="strong small" style={{ color: PALETTE.violetDark }}>{t.to_skill}</span>
                                       <Badge tone="violet">{Math.round((t.strength || 0) * 100)}% credit</Badge>
                                     </div>
                                     <div className="small muted mt-1">{t.why}</div>
@@ -613,7 +614,7 @@ export default function JobMatching() {
 
                         {/* Parsed job + original description */}
                         <Card>
-                          <CardHead title="What was extracted from the job description" sub="Deterministic parsing — requirements, responsibilities and skills keep their source excerpts." icon={<FileText size={17} color="#64748b" />} />
+                          <CardHead title="What was extracted from the job description" sub="Deterministic parsing — requirements, responsibilities and skills keep their source excerpts." icon={<FileText size={17} color={PALETTE.textSecondary} />} />
                           <div className="row mb-2" style={{ gap: 6 }}>
                             {detail.parsed?.min_years_experience != null && <Badge tone="indigo">Min. experience: {detail.parsed.min_years_experience}+ yrs</Badge>}
                             {detail.parsed?.seniority_label && <Badge tone="indigo">Seniority: {detail.parsed.seniority_label}</Badge>}
@@ -626,7 +627,7 @@ export default function JobMatching() {
                               <div className="tiny faint mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Required skills</div>
                               <div className="row" style={{ gap: 5 }}>{(detail.parsed_detail?.required_skills || []).map((s: any) => <span className="chip" key={s.name} style={{ padding: "2px 8px", fontSize: 12 }} title={s.excerpt}>{s.name}</span>)}</div>
                               <div className="tiny faint mt-2 mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Preferred skills</div>
-                              <div className="row" style={{ gap: 5 }}>{(detail.parsed_detail?.preferred_skills || []).map((s: any) => <span className="chip" key={s.name} style={{ padding: "2px 8px", fontSize: 12, background: "#f7f5ff", borderColor: "#e5dcfb" }} title={s.excerpt}>{s.name}</span>)}</div>
+                              <div className="row" style={{ gap: 5 }}>{(detail.parsed_detail?.preferred_skills || []).map((s: any) => <span className="chip" key={s.name} style={{ padding: "2px 8px", fontSize: 12, background: PALETTE.violetSoft, borderColor: PALETTE.violetBorder }} title={s.excerpt}>{s.name}</span>)}</div>
                               {(detail.parsed_detail?.certifications || []).length > 0 && (
                                 <>
                                   <div className="tiny faint mt-2 mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Certifications mentioned</div>
@@ -657,7 +658,7 @@ export default function JobMatching() {
                           </details>
                           <details className="mt-3">
                             <summary className="btn-link small" style={{ cursor: "pointer" }}>Show original job description ({detail.description?.length || 0} characters)</summary>
-                            <div className="pre-wrap small muted mt-2" style={{ background: "#fafbfe", border: "1px solid var(--border)", borderRadius: 12, padding: 14, maxHeight: 360, overflow: "auto" }}>{detail.description}</div>
+                            <div className="pre-wrap small muted mt-2" style={{ background: PALETTE.surfaceTint, border: "1px solid var(--border)", borderRadius: 12, padding: 14, maxHeight: 360, overflow: "auto" }}>{detail.description}</div>
                           </details>
                         </Card>
 

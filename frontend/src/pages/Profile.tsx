@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, ChipsInput, EmptyState, ErrorBanner, Field, Loading, Modal, ProgressBar, ScoreRing, useAsync, useToast } from "../ui";
+import { PALETTE } from "../theme";
 
 const EMPTY_WORK = { employer: "", title: "", location: "", start_date: "", end_date: "", is_current: false, bullets: [] as string[], summary: "" };
 const EMPTY_EDU = { institution: "", degree: "", field_of_study: "", location: "", year: "" };
@@ -33,8 +34,7 @@ function IndustryPicker({ options, selected, onChange }: { options: Array<{ id: 
             type="button"
             key={opt.id}
             onClick={() => toggle(opt.id)}
-            className="chip"
-            style={active ? { background: "linear-gradient(135deg,#5b5bf0,#7c3aed)", color: "#fff", borderColor: "transparent", boxShadow: "0 8px 16px -10px rgba(91,91,240,.8)" } : undefined}
+            className={active ? "chip chip-selected" : "chip"}
           >
             {active && <Check size={13} />}
             {opt.name}
@@ -161,7 +161,7 @@ export default function ProfilePage() {
       {error && <ErrorBanner message={error} />}
 
       {!form.onboarding_completed && (
-        <Card className="card-pad" style={{ background: "linear-gradient(135deg,#f7f7ff,#f2f9ff)", borderColor: "#dfe3fb" }}>
+        <Card className="surface-accent">
           <div className="between">
             <div className="grow">
               <div className="page-eyebrow" style={{ marginBottom: 4 }}><Sparkles size={13} /> Guided onboarding</div>
@@ -182,7 +182,7 @@ export default function ProfilePage() {
         <div className="stack-lg">
           {/* Basics */}
           <Card id="section-0" className="section-anchor">
-            <CardHead title="Basics & professional summary" sub="How you appear at the top of your resume and profile." icon={<UserRound size={17} color="#5b5bf0" />} />
+            <CardHead title="Basics & professional summary" sub="How you appear at the top of your resume and profile." icon={<UserRound size={17} color={PALETTE.indigo600} />} />
             <div className="form-grid">
               <Field label="Full name"><input className="input" value={form.full_name} onChange={(e) => update({ full_name: e.target.value })} placeholder="e.g. Jordan Avery" /></Field>
               <Field label="Current professional title"><input className="input" value={form.current_title} onChange={(e) => update({ current_title: e.target.value })} placeholder="e.g. Operations Coordinator, Registered Nurse, Data Analyst" /></Field>
@@ -203,7 +203,7 @@ export default function ProfilePage() {
             <CardHead
               title="Employment history"
               sub="Roles, dates and accomplishment bullets. Use real numbers wherever you can."
-              icon={<BriefcaseBusiness size={17} color="#0d9488" />}
+              icon={<BriefcaseBusiness size={17} color={PALETTE.teal} />}
               actions={<Button size="sm" onClick={() => update({ work_experience: [...work, { ...EMPTY_WORK, bullets: [] }] })}><Plus /> Add role</Button>}
             />
             {work.length === 0 ? (
@@ -211,7 +211,7 @@ export default function ProfilePage() {
             ) : (
               <div className="stack">
                 {work.map((role: any, idx: number) => (
-                  <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 15, background: "#fcfcff" }}>
+                  <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 15, background: PALETTE.surfaceTint }}>
                     <div className="between mb-2">
                       <Badge tone="indigo">Role {idx + 1}</Badge>
                       <Button size="sm" variant="ghost" onClick={() => update({ work_experience: work.filter((_: any, i: number) => i !== idx) })}><Trash2 /> Remove</Button>
@@ -239,10 +239,10 @@ export default function ProfilePage() {
 
           {/* Education & certifications */}
           <Card id="section-2" className="section-anchor">
-            <CardHead title="Education & certifications" sub="Degrees, licenses and credentials." icon={<GraduationCap size={17} color="#7c3aed" />} />
+            <CardHead title="Education & certifications" sub="Degrees, licenses and credentials." icon={<GraduationCap size={17} color={PALETTE.indigo500} />} />
             <div className="stack">
               {education.map((edu: any, idx: number) => (
-                <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 14, background: "#fcfcff" }}>
+                <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 14, background: PALETTE.surfaceTint }}>
                   <div className="between mb-2"><Badge tone="violet">Education {idx + 1}</Badge><Button size="sm" variant="ghost" onClick={() => update({ education: education.filter((_: any, i: number) => i !== idx) })}><Trash2 /> Remove</Button></div>
                   <div className="form-grid">
                     <Field label="Degree / credential"><input className="input" value={edu.degree} onChange={(e) => setEdu(idx, { degree: e.target.value })} placeholder="e.g. B.S. in Nursing" /></Field>
@@ -258,9 +258,9 @@ export default function ProfilePage() {
               <div><Button size="sm" onClick={() => update({ education: [...education, { ...EMPTY_EDU }] })}><Plus /> Add education</Button></div>
               <hr className="hr-soft" />
               {certifications.map((cert: any, idx: number) => (
-                <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 14, background: "#fcfcff" }}>
+                <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 14, padding: 14, background: PALETTE.surfaceTint }}>
                   <div className="between mb-2"><Badge tone="teal">Certification {idx + 1}</Badge><Button size="sm" variant="ghost" onClick={() => update({ certifications: certifications.filter((_: any, i: number) => i !== idx) })}><Trash2 /> Remove</Button></div>
-                  <div className="form-grid" style={{ gridTemplateColumns: "1.5fr 1.5fr 0.7fr" }}>
+                  <div className="form-grid form-grid-cert">
                     <Field label="Certification name"><input className="input" value={cert.name} onChange={(e) => setCert(idx, { name: e.target.value })} placeholder="e.g. Certified Public Accountant (CPA)" /></Field>
                     <Field label="Issuing organization" optional><input className="input" value={cert.issuer} onChange={(e) => setCert(idx, { issuer: e.target.value })} placeholder="Issuer" /></Field>
                     <Field label="Year" optional><input className="input" value={cert.year} onChange={(e) => setCert(idx, { year: e.target.value })} placeholder="2024" /></Field>
@@ -273,7 +273,7 @@ export default function ProfilePage() {
 
           {/* Skills */}
           <Card id="section-3" className="section-anchor">
-            <CardHead title="Skills" sub="Technical and non-technical capabilities. Only list skills you can genuinely evidence." icon={<Wrench size={17} color="#d97706" />} />
+            <CardHead title="Skills" sub="Technical and non-technical capabilities. Only list skills you can genuinely evidence." icon={<Wrench size={17} color={PALETTE.warning} />} />
             <div className="stack">
               <Field label="Technical skills & tools" hint="Software, equipment, methods, platforms, domain techniques.">
                 <ChipsInput values={form.technical_skills || []} onChange={(v) => update({ technical_skills: v })} placeholder="e.g. Excel, Epic, Python, QuickBooks, CAD" />
@@ -292,7 +292,7 @@ export default function ProfilePage() {
 
           {/* Targets */}
           <Card id="section-4" className="section-anchor">
-            <CardHead title="Career targets & preferences" sub="These drive gap analysis, industry intelligence, job matching and resume tailoring." icon={<Sparkles size={17} color="#5b5bf0" />} />
+            <CardHead title="Career targets & preferences" sub="These drive gap analysis, industry intelligence, job matching and resume tailoring." icon={<Sparkles size={17} color={PALETTE.indigo600} />} />
             <div className="stack">
               <div>
                 <div className="field-label mb-1">Industries you have worked in</div>
@@ -364,7 +364,7 @@ export default function ProfilePage() {
           </Card>
 
           <Card>
-            <CardHead title="Import from resume" sub="Populate empty fields from an uploaded resume in seconds." icon={<FileInput size={17} color="#0d9488" />} />
+            <CardHead title="Import from resume" sub="Populate empty fields from an uploaded resume in seconds." icon={<FileInput size={17} color={PALETTE.teal} />} />
             {resumes.length === 0 ? (
               <>
                 <p className="muted small">You have not uploaded a resume yet.</p>
@@ -380,7 +380,7 @@ export default function ProfilePage() {
 
           <Card>
             <div className="row" style={{ alignItems: "flex-start" }}>
-              <ShieldCheck size={18} color="#0d9488" style={{ marginTop: 2 }} />
+              <ShieldCheck size={18} color={PALETTE.teal} style={{ marginTop: 2 }} />
               <div>
                 <div className="strong small">Your data stays yours</div>
                 <p className="muted tiny mt-1">Profile data is stored locally, never shared across users, and can be exported or deleted at any time from Settings.</p>

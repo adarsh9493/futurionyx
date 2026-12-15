@@ -28,6 +28,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, EmptyState, ErrorBanner, Field, Loading, Modal, ProgressBar, ScoreRing, Tabs, toneForScore, useToast, type Tone } from "../ui";
 import { formatDate, timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 type TabId = "overview" | "experience" | "skills" | "education" | "quality" | "evidence";
 
@@ -62,7 +63,7 @@ function EvidenceNote({ children, label = "Evidence" }: { children: React.ReactN
 function ContactRow({ label, field }: { label: string; field: any }) {
   const value = field?.value;
   return (
-    <div className="between" style={{ padding: "9px 0", borderBottom: "1px solid #f0f2f8", alignItems: "flex-start" }}>
+    <div className="between" style={{ padding: "9px 0", borderBottom: "1px solid var(--border)", alignItems: "flex-start" }}>
       <div className="grow">
         <div className="tiny faint" style={{ textTransform: "uppercase", letterSpacing: ".08em", fontWeight: 700 }}>{label}</div>
         <div className={value ? "strong break" : "muted"} style={{ fontWeight: value ? 600 : 400 }}>{value || "Not detected"}</div>
@@ -333,14 +334,14 @@ export default function ResumeIntelligence() {
                 { icon: <Star />, title: "Quality, not ATS", text: "A transparent nine-dimension score — not an ATS score or a hiring guarantee." },
               ].map((f) => (
                 <div key={f.title} className="evidence-box">
-                  <div className="row" style={{ gap: 7, marginBottom: 4, color: "#4f46e5" }}>{f.icon}<span className="strong small">{f.title}</span></div>
+                  <div className="row" style={{ gap: 7, marginBottom: 4, color: PALETTE.indigo600 }}>{f.icon}<span className="strong small">{f.title}</span></div>
                   <div className="small muted">{f.text}</div>
                 </div>
               ))}
             </div>
           </Card>
           <Card>
-            <CardHead title="No resume yet?" sub="No file handy? Build a structured resume from your profile." icon={<Sparkles size={17} color="#5b5bf0" />} />
+            <CardHead title="No resume yet?" sub="No file handy? Build a structured resume from your profile." icon={<Sparkles size={17} color={PALETTE.indigo600} />} />
             <p className="muted small">Complete <Link to="/profile" className="btn-link">My Profile</Link> with your experience and skills, then generate a master resume here. You can also approve experience through <Link to="/discovery" className="btn-link">Experience Discovery</Link> first — approved items become reusable evidence.</p>
             <div className="mt-3"><Button onClick={buildFromProfile} loading={building}><Sparkles /> Build from profile</Button></div>
           </Card>
@@ -383,7 +384,7 @@ export default function ResumeIntelligence() {
                               const vActive = v.id === r.active_version_id;
                               const vSelected = v.id === selectedVersionId && r.id === selectedResumeId;
                               return (
-                                <div key={v.id} style={{ border: `1px solid ${vSelected ? "#a5b4fc" : "var(--border)"}`, background: vSelected ? "#f5f6ff" : "#fff", borderRadius: 12, padding: "9px 10px" }}>
+                                <div key={v.id} style={{ border: `1px solid ${vSelected ? PALETTE.indigo300 : "var(--border)"}`, background: vSelected ? PALETTE.indigo50 : PALETTE.surface, borderRadius: 12, padding: "9px 10px" }}>
                                   <div className="between" style={{ alignItems: "flex-start" }}>
                                     <div className="grow" style={{ cursor: "pointer" }} onClick={() => selectVersion(r.id, v.id)}>
                                       <div className="row" style={{ gap: 6 }}>
@@ -414,7 +415,7 @@ export default function ResumeIntelligence() {
             </Card>
 
             <Card>
-              <CardHead title="Evidence classifications" sub="How to read statuses across this page" icon={<Info size={16} color="#5b5bf0" />} />
+              <CardHead title="Evidence classifications" sub="How to read statuses across this page" icon={<Info size={16} color={PALETTE.indigo600} />} />
               <div className="stack-sm small">
                 <div className="row" style={{ alignItems: "flex-start" }}><Badge tone="green">Explicit</Badge><span className="muted grow">Stated directly in your resume (listed skill, bullet, degree). Verbatim excerpt preserved.</span></div>
                 <div className="row" style={{ alignItems: "flex-start" }}><Badge tone="violet">Inferred</Badge><span className="muted grow">Derived from your resume text by the skills taxonomy. Not treated as a confirmed claim until you approve it.</span></div>
@@ -542,7 +543,7 @@ export default function ResumeIntelligence() {
         <p className="small">
           This permanently deletes <strong>{deleteTarget?.title}</strong>, all of its versions {deleteTarget?.version_count > 1 ? `(${deleteTarget.version_count}) ` : ""}and uploaded file. Quality reports and Studio change sets for this resume are removed too. This cannot be undone.
         </p>
-        {deleteTarget?.is_master && resumes.length > 1 && <Callout kind="warn"><AlertTriangle size={15} /> Another resume will be promoted to master automatically and the evidence bank will resync to it.</Callout>}
+        {deleteTarget?.is_master && resumes.length > 1 && <Callout kind="warn">Another resume will be promoted to master automatically and the evidence bank will resync to it.</Callout>}
       </Modal>
     </div>
   );
@@ -577,7 +578,7 @@ function OverviewTab({ detail }: { detail: any }) {
 
       <div className="grid grid-2">
         <Card>
-          <CardHead title="Contact & header" sub="Detected from the top of your resume." icon={<BadgeCheck size={16} color="#0d9488" />} />
+          <CardHead title="Contact & header" sub="Detected from the top of your resume." icon={<BadgeCheck size={16} color={PALETTE.teal} />} />
           <ContactRow label="Name" field={contact.name} />
           <ContactRow label="Email" field={contact.email} />
           <ContactRow label="Phone" field={contact.phone} />
@@ -592,7 +593,7 @@ function OverviewTab({ detail }: { detail: any }) {
         </Card>
 
         <Card>
-          <CardHead title="Professional summary" sub={summary ? `${summary.word_count} words · source: ${summary.source_section}` : "No summary detected"} icon={<FileText size={16} color="#5b5bf0" />} actions={summary && <VerifyBadge status={summary.verification_status} confidence={summary.confidence} />} />
+          <CardHead title="Professional summary" sub={summary ? `${summary.word_count} words · source: ${summary.source_section}` : "No summary detected"} icon={<FileText size={16} color={PALETTE.indigo600} />} actions={summary && <VerifyBadge status={summary.verification_status} confidence={summary.confidence} />} />
           {summary ? (
             <>
               <p style={{ fontSize: 13.7, lineHeight: 1.65 }}>{summary.text}</p>
@@ -606,7 +607,7 @@ function OverviewTab({ detail }: { detail: any }) {
 
       {(ex.missing_sections?.length > 0 || ex.extraction_notes?.length > 0) && (
         <Card>
-          <CardHead title="Extraction notes & missing information" sub="What Futurionyx could not find — gaps are reported, never filled with invented content." icon={<CircleAlert size={16} color="#d97706" />} />
+          <CardHead title="Extraction notes & missing information" sub="What Futurionyx could not find — gaps are reported, never filled with invented content." icon={<CircleAlert size={16} color={PALETTE.warning} />} />
           <div className="stack-sm">
             {ex.missing_sections?.length > 0 && (
               <div className="row">
@@ -622,10 +623,10 @@ function OverviewTab({ detail }: { detail: any }) {
       )}
 
       <Card>
-        <CardHead title="Extracted raw text" sub={`${detail.raw_text?.length ?? 0} characters extracted from ${detail.original_filename || "the resume"}.`} icon={<FileText size={16} color="#64748b" />} />
+        <CardHead title="Extracted raw text" sub={`${detail.raw_text?.length ?? 0} characters extracted from ${detail.original_filename || "the resume"}.`} icon={<FileText size={16} color={PALETTE.textSecondary} />} />
         <details>
           <summary className="btn-link small" style={{ cursor: "pointer" }}>Show extracted text</summary>
-          <pre className="pre-wrap small muted" style={{ marginTop: 10, background: "#fafbfe", border: "1px solid var(--border)", borderRadius: 12, padding: 14, maxHeight: 420, overflow: "auto", fontFamily: "inherit" }}>{detail.raw_text}</pre>
+          <pre className="pre-wrap small muted" style={{ marginTop: 10, background: PALETTE.surfaceTint, border: "1px solid var(--border)", borderRadius: 12, padding: 14, maxHeight: 420, overflow: "auto", fontFamily: "inherit" }}>{detail.raw_text}</pre>
         </details>
       </Card>
     </div>
@@ -671,7 +672,7 @@ function ExperienceTab({ detail }: { detail: any }) {
                 <div className="row mt-2" style={{ gap: 7 }}>
                   <span className="pill"><BriefcaseBusiness size={13} /> {role.start_date || "?"} – {role.is_current ? "Present" : role.end_date || "?"}</span>
                   <span className="pill"><ClipboardList size={13} /> {bullets.length} bullets</span>
-                  <span className="pill" style={quantified === 0 ? { borderColor: "#fde3b5", background: "#fff7e8", color: "#8a4d08" } : undefined}><Star size={13} /> {quantified} quantified</span>
+                  <span className="pill" style={quantified === 0 ? { borderColor: PALETTE.warningBorder, background: PALETTE.warningSoft, color: PALETTE.warningDark } : undefined}><Star size={13} /> {quantified} quantified</span>
                 </div>
                 {role.context && <div className="small muted mt-2"><strong>Context:</strong> {role.context}</div>}
               </div>
@@ -691,7 +692,7 @@ function ExperienceTab({ detail }: { detail: any }) {
                 )}
                 <div className="stack-sm">
                   {g.bullets.map(({ b, idx }) => (
-                    <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px", background: "#fff" }}>
+                    <div key={idx} style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px", background: PALETTE.surface }}>
                       <div className="row-top">
                         <span className="bullet-dot" style={{ marginTop: 7 }} />
                         <div className="grow">
@@ -745,7 +746,7 @@ function SkillGroup({ title, items, inferred }: { title: string; items: any[]; i
             <div className="ev-label">{cat}</div>
             <div className="row" style={{ gap: 6 }}>
               {byCategory[cat].map((s: any, i: number) => (
-                <span className="chip" key={`${s.name}-${i}`} title={s.source_excerpt ? `Evidence: ${s.source_excerpt}` : undefined} style={inferred ? { background: "#f6f1ff", borderColor: "#e4d6ff", color: "#5b21b6" } : undefined}>
+                <span className="chip" key={`${s.name}-${i}`} title={s.source_excerpt ? `Evidence: ${s.source_excerpt}` : undefined} style={inferred ? { background: PALETTE.violetSoft, borderColor: PALETTE.violetBorder, color: PALETTE.violetDark } : undefined}>
                   {s.name}
                   {s.canonical && s.canonical !== s.name && <span className="tiny faint">→ {s.canonical}</span>}
                 </span>
@@ -795,13 +796,13 @@ function EducationTab({ detail }: { detail: any }) {
   return (
     <div className="stack-lg">
       <Card>
-        <CardHead title="Education" sub={`${education.length} entr${education.length === 1 ? "y" : "ies"} detected`} icon={<GraduationCap size={17} color="#7c3aed" />} />
+        <CardHead title="Education" sub={`${education.length} entr${education.length === 1 ? "y" : "ies"} detected`} icon={<GraduationCap size={17} color={PALETTE.indigo500} />} />
         {education.length === 0 ? (
           <Callout kind="warn">No education section was detected. If you have degrees or credentials, add an Education section — otherwise note your equivalent experience.</Callout>
         ) : (
           <div className="stack-sm">
             {education.map((e: any, i: number) => (
-              <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+              <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="between" style={{ alignItems: "flex-start" }}>
                   <div className="grow">
                     <div className="strong">{e.degree || "Degree not detected"}</div>
@@ -817,13 +818,13 @@ function EducationTab({ detail }: { detail: any }) {
       </Card>
 
       <Card>
-        <CardHead title="Certifications & licenses" sub={`${certs.length} detected`} icon={<Award size={17} color="#0d9488" />} />
+        <CardHead title="Certifications & licenses" sub={`${certs.length} detected`} icon={<Award size={17} color={PALETTE.teal} />} />
         {certs.length === 0 ? (
           <Callout kind="info">No certifications or licenses were detected in this version. Relevant credentials (or a note that none are required for your target) can strengthen your profile.</Callout>
         ) : (
           <div className="stack-sm">
             {certs.map((c: any, i: number) => (
-              <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+              <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="between" style={{ alignItems: "flex-start" }}>
                   <div className="grow">
                     <div className="strong">{c.name}</div>
@@ -838,13 +839,13 @@ function EducationTab({ detail }: { detail: any }) {
       </Card>
 
       <Card>
-        <CardHead title="Projects" sub={`${projects.length} detected`} icon={<FolderGit2 size={17} color="#d97706" />} />
+        <CardHead title="Projects" sub={`${projects.length} detected`} icon={<FolderGit2 size={17} color={PALETTE.warning} />} />
         {projects.length === 0 ? (
           <Callout kind="info">No projects section was detected. Projects are optional but can be valuable evidence when changing industries.</Callout>
         ) : (
           <div className="stack-sm">
             {projects.map((p: any, i: number) => (
-              <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+              <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="strong">{p.name}</div>
                 {p.description && <div className="small muted">{p.description}</div>}
                 <div className="bullet-list mt-2">
@@ -860,10 +861,10 @@ function EducationTab({ detail }: { detail: any }) {
 
       {extra.length > 0 && (
         <Card>
-          <CardHead title="Additional sections" sub="Preserved from your resume as written." icon={<Layers size={17} color="#64748b" />} />
+          <CardHead title="Additional sections" sub="Preserved from your resume as written." icon={<Layers size={17} color={PALETTE.textSecondary} />} />
           <div className="stack-sm">
             {extra.map((s: any, i: number) => (
-              <div key={i} className="evidence-box" style={{ background: "#fff" }}>
+              <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="ev-label">{s.heading}</div>
                 <div className="pre-wrap small">{s.text}</div>
               </div>
@@ -900,7 +901,7 @@ function QualityTab({ detail }: { detail: any }) {
 
       <div className="grid grid-2-1">
         <Card>
-          <CardHead title="Dimension breakdown" sub={q.methodology} icon={<Layers size={17} color="#5b5bf0" />} />
+          <CardHead title="Dimension breakdown" sub={q.methodology} icon={<Layers size={17} color={PALETTE.indigo600} />} />
           <div className="stack-sm">
             {dims.map((dim: any) => {
               const tone = dim.percent >= 80 ? "green" : dim.percent >= 60 ? "teal" : dim.percent >= 40 ? "amber" : "rose";
@@ -935,7 +936,7 @@ function QualityTab({ detail }: { detail: any }) {
 
         <div className="stack-lg">
           <Card>
-            <CardHead title="Priority actions" sub="Largest score gains first" icon={<Sparkles size={17} color="#d97706" />} />
+            <CardHead title="Priority actions" sub="Largest score gains first" icon={<Sparkles size={17} color={PALETTE.warning} />} />
             {(q.priority_actions || []).length === 0 ? (
               <div className="callout callout-success"><CheckCircle2 size={15} /><div>No major issues found — this resume is in excellent shape. Keep tailoring it per role in Resume Studio.</div></div>
             ) : (
@@ -955,16 +956,16 @@ function QualityTab({ detail }: { detail: any }) {
           </Card>
           {(q.strengths || []).length > 0 && (
             <Card>
-              <CardHead title="Strengths" sub="Keep doing these" icon={<BadgeCheck size={17} color="#0d9488" />} />
+              <CardHead title="Strengths" sub="Keep doing these" icon={<BadgeCheck size={17} color={PALETTE.teal} />} />
               <div className="stack-sm">
                 {q.strengths.map((s: string, i: number) => (
-                  <div className="row-top" key={i}><CheckCircle2 size={15} color="#0d9488" style={{ marginTop: 2, flex: "none" }} /><span className="small">{s}</span></div>
+                  <div className="row-top" key={i}><CheckCircle2 size={15} color={PALETTE.teal} style={{ marginTop: 2, flex: "none" }} /><span className="small">{s}</span></div>
                 ))}
               </div>
             </Card>
           )}
           <Card>
-            <CardHead title="Turn findings into edits" icon={<Sparkles size={17} color="#5b5bf0" />} />
+            <CardHead title="Turn findings into edits" icon={<Sparkles size={17} color={PALETTE.indigo600} />} />
             <p className="muted small">Resume Studio can generate grounded, reviewable improvements for a target role — and it never invents metrics to close the measurable-impact gap.</p>
             <Link to="/studio" className="mt-2" style={{ display: "inline-block" }}><Button variant="primary" size="sm"><Sparkles /> Open Resume Studio</Button></Link>
           </Card>
@@ -985,7 +986,7 @@ function EvidenceTab({ detail }: { detail: any }) {
   return (
     <div className="stack-lg">
       <Card>
-        <CardHead title="Evidence coverage of this resume" sub="How each extracted element is classified. The evidence bank mirrors the active master version and adds your approved discovery evidence." icon={<ShieldCheck size={17} color="#0d9488" />} />
+        <CardHead title="Evidence coverage of this resume" sub="How each extracted element is classified. The evidence bank mirrors the active master version and adds your approved discovery evidence." icon={<ShieldCheck size={17} color={PALETTE.teal} />} />
         <div className="grid grid-4" style={{ gap: 12 }}>
           {[
             { label: "Explicit skills & tools", value: explicit, tone: "tone-green", icon: <CheckCircle2 /> },
@@ -1035,7 +1036,7 @@ function EvidenceTab({ detail }: { detail: any }) {
       </Card>
 
       <Card>
-        <CardHead title="Verify or reuse this evidence" icon={<ClipboardList size={17} color="#5b5bf0" />} />
+        <CardHead title="Verify or reuse this evidence" icon={<ClipboardList size={17} color={PALETTE.indigo600} />} />
         <p className="muted small">Open the <Link to="/discovery" className="btn-link">Experience Discovery → Evidence Bank</Link> to confirm inferred skills, add supporting evidence, or approve newly discovered experience. You can also <Link to="/profile" className="btn-link">import this resume into your profile</Link>.</p>
       </Card>
     </div>

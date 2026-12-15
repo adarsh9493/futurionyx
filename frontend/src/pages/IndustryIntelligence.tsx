@@ -35,6 +35,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, EmptyState, ErrorBanner, Loading, ProgressBar, ScoreRing, useAsync, useToast } from "../ui";
 import { sourceLabel } from "../format";
+import { PALETTE } from "../theme";
 
 const INDUSTRY_ICONS: Record<string, { icon: React.ReactNode; tone: string }> = {
   automotive: { icon: <Car />, tone: "tone-indigo" },
@@ -240,7 +241,7 @@ export default function IndustryIntelligence() {
             </Card>
 
             <Card>
-              <CardHead title="Job families & job titles" sub="Common ways work is organised in this industry." icon={<Layers size={17} color="#5b5bf0" />} />
+              <CardHead title="Job families & job titles" sub="Common ways work is organised in this industry." icon={<Layers size={17} color={PALETTE.indigo600} />} />
               <div className="stack-sm">
                 <div>
                   <div className="tiny faint mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Job families</div>
@@ -252,7 +253,7 @@ export default function IndustryIntelligence() {
                     {detail.job_titles.map((t: string) => {
                       const clickable = roles.some((r) => r.title === t);
                       return clickable ? (
-                        <button key={t} className="chip" style={role === t ? { background: "#eef0ff", borderColor: "#a5b4fc", color: "#4338ca" } : undefined} onClick={() => changeRole(role === t ? "" : t)} title="Select this role profile">{t}</button>
+                        <button key={t} className="chip" style={role === t ? { background: PALETTE.indigo50, borderColor: PALETTE.indigo300, color: PALETTE.indigo700 } : undefined} onClick={() => changeRole(role === t ? "" : t)} title="Select this role profile">{t}</button>
                       ) : (
                         <span className="chip" key={t}>{t}</span>
                       );
@@ -265,11 +266,11 @@ export default function IndustryIntelligence() {
 
             <div className="grid grid-2">
               <Card>
-                <CardHead title="Required & preferred skills" sub="Canonical skills used for matching and gap analysis." icon={<ListChecks size={17} color="#0d9488" />} />
+                <CardHead title="Required & preferred skills" sub="Canonical skills used for matching and gap analysis." icon={<ListChecks size={17} color={PALETTE.teal} />} />
                 <div className="tiny faint mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Core / required</div>
                 <div className="row" style={{ gap: 6 }}>
                   {detail.required_skills.map((s: string) => (
-                    <span className="chip" key={s} style={skillStats.have.has(s) ? { background: "#e9f9f1", borderColor: "#b7e4cd", color: "#06603f" } : { background: "#fff7e8", borderColor: "#f5dfb8", color: "#8a4d08" }} title={skillStats.have.has(s) ? "Evidenced in your profile, resume or evidence bank" : "Not yet evidenced in your profile"}>
+                    <span className="chip" key={s} style={skillStats.have.has(s) ? { background: PALETTE.successSoft, borderColor: PALETTE.successBorder, color: PALETTE.successDark } : { background: PALETTE.warningSoft, borderColor: PALETTE.warningBorder, color: PALETTE.warningDark }} title={skillStats.have.has(s) ? "Evidenced in your profile, resume or evidence bank" : "Not yet evidenced in your profile"}>
                       {skillStats.have.has(s) ? <CheckCircle2 size={12} /> : <CircleAlert size={12} />} {s}
                     </span>
                   ))}
@@ -277,14 +278,14 @@ export default function IndustryIntelligence() {
                 <div className="tiny faint mt-2 mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Preferred / advantage</div>
                 <div className="row" style={{ gap: 6 }}>
                   {detail.preferred_skills.map((s: string) => (
-                    <span className="chip" key={s} style={skillStats.have.has(s) ? { background: "#eefaf6", borderColor: "#c3ead9", color: "#0f6b52" } : skillStats.transfer.has(s) ? { background: "#f3f0ff", borderColor: "#ddd1fa", color: "#5b21b6" } : undefined}>{s}</span>
+                    <span className="chip" key={s} style={skillStats.have.has(s) ? { background: PALETTE.tealSoft, borderColor: PALETTE.tealBorder, color: PALETTE.tealDark } : skillStats.transfer.has(s) ? { background: PALETTE.violetSoft, borderColor: PALETTE.violetBorder, color: PALETTE.violetDark } : undefined}>{s}</span>
                   ))}
                 </div>
                 <div className="callout callout-neutral mt-2 tiny">Green = you already evidence it · amber = not yet evidenced · violet = transferable foundation. Run the full gap analysis for detail.</div>
               </Card>
 
               <Card>
-                <CardHead title="Tools & technologies" sub="Frequently seen in this industry." icon={<Wand2 size={17} color="#7c3aed" />} />
+                <CardHead title="Tools & technologies" sub="Frequently seen in this industry." icon={<Wand2 size={17} color={PALETTE.indigo500} />} />
                 <div className="row" style={{ gap: 6 }}>
                   {detail.tools.map((t: string) => <span className="chip" key={t}>{t}</span>)}
                 </div>
@@ -292,17 +293,17 @@ export default function IndustryIntelligence() {
                 <div className="tiny faint mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Emerging technologies & trends</div>
                 <div className="bullet-list">
                   {detail.emerging_technologies.map((t: string) => (
-                    <div className="bullet-item" key={t}><span className="bullet-dot" style={{ background: "#c4b5fd" }} /><span>{t}</span></div>
+                    <div className="bullet-item" key={t}><span className="bullet-dot" style={{ background: PALETTE.indigo300 }} /><span>{t}</span></div>
                   ))}
                 </div>
               </Card>
             </div>
 
             <Card>
-              <CardHead title="Certifications worth considering" sub="Curated suggestions — verify fees, eligibility and current relevance with the issuing body." icon={<GraduationCap size={17} color="#d97706" />} />
+              <CardHead title="Certifications worth considering" sub="Curated suggestions — verify fees, eligibility and current relevance with the issuing body." icon={<GraduationCap size={17} color={PALETTE.warning} />} />
               <div className="grid grid-2" style={{ gap: 12 }}>
                 {detail.certifications.map((c: any) => (
-                  <div className="evidence-box" key={c.name} style={{ background: "#fff" }}>
+                  <div className="evidence-box" key={c.name} style={{ background: PALETTE.surface }}>
                     <div className="between" style={{ alignItems: "flex-start" }}>
                       <div className="strong small">{c.name}</div>
                       <Badge tone="neutral">{c.level}</Badge>
@@ -316,7 +317,7 @@ export default function IndustryIntelligence() {
 
             <div className="grid grid-2">
               <Card>
-                <CardHead title="Experience expectations" sub="What employers typically look for." icon={<Gauge size={17} color="#0d9488" />} />
+                <CardHead title="Experience expectations" sub="What employers typically look for." icon={<Gauge size={17} color={PALETTE.teal} />} />
                 <p className="small">{detail.experience_expectations.summary}</p>
                 <div className="grid grid-2 mt-2" style={{ gap: 8 }}>
                   {Object.entries(detail.experience_expectations.typical_years).map(([level, years]) => (
@@ -332,11 +333,11 @@ export default function IndustryIntelligence() {
               </Card>
 
               <Card>
-                <CardHead title="Career progression paths" sub="Typical moves — timelines vary." icon={<TrendingUp size={17} color="#5b5bf0" />} />
+                <CardHead title="Career progression paths" sub="Typical moves — timelines vary." icon={<TrendingUp size={17} color={PALETTE.indigo600} />} />
                 <div className="stack-sm">
                   {detail.career_paths.map((p: any, i: number) => (
-                    <div key={i} className="evidence-box" style={{ background: "#fff" }}>
-                      <div className="row small" style={{ gap: 6 }}><span className="strong">{p.from}</span><ArrowRight size={13} /><span className="strong" style={{ color: "#4338ca" }}>{p.to}</span></div>
+                    <div key={i} className="evidence-box" style={{ background: PALETTE.surface }}>
+                      <div className="row small" style={{ gap: 6 }}><span className="strong">{p.from}</span><ArrowRight size={13} /><span className="strong" style={{ color: PALETTE.indigo700 }}>{p.to}</span></div>
                       <div className="tiny muted mt-1">{p.typical_years} · {p.notes}</div>
                     </div>
                   ))}
@@ -345,19 +346,19 @@ export default function IndustryIntelligence() {
             </div>
 
             <Card>
-              <CardHead title="Role profiles in this industry" sub="Select a role to focus your gap analysis, roadmap, insight and tailoring." icon={<Target size={17} color="#5b5bf0" />} />
+              <CardHead title="Role profiles in this industry" sub="Select a role to focus your gap analysis, roadmap, insight and tailoring." icon={<Target size={17} color={PALETTE.indigo600} />} />
               <div className="grid grid-2" style={{ gap: 12 }}>
                 {roles.map((r: any) => {
                   const active = role === r.title;
                   return (
-                    <button key={r.title} className="evidence-box" onClick={() => changeRole(active ? "" : r.title)} style={{ textAlign: "left", cursor: "pointer", background: active ? "#f1f3ff" : "#fff", borderColor: active ? "#a5b4fc" : "var(--border)" }}>
+                    <button key={r.title} className="evidence-box" onClick={() => changeRole(active ? "" : r.title)} style={{ textAlign: "left", cursor: "pointer", background: active ? PALETTE.indigo50 : PALETTE.surface, borderColor: active ? PALETTE.indigo300 : "var(--border)" }}>
                       <div className="between" style={{ alignItems: "flex-start" }}>
-                        <div className="strong" style={{ color: "#1a2245" }}>{r.title}</div>
+                        <div className="strong" style={{ color: PALETTE.text }}>{r.title}</div>
                         <Badge tone={active ? "indigo" : "neutral"}>{r.level}</Badge>
                       </div>
                       <div className="small muted mt-1">{r.description}</div>
                       <div className="row mt-2" style={{ gap: 5 }}>
-                        {r.required_skills.slice(0, 4).map((s: string) => <span key={s} className="tiny" style={{ background: "#f1f3fb", padding: "2px 7px", borderRadius: 6 }}>{s}</span>)}
+                        {r.required_skills.slice(0, 4).map((s: string) => <span key={s} className="tiny" style={{ background: PALETTE.surfaceMuted, padding: "2px 7px", borderRadius: 6 }}>{s}</span>)}
                         {r.required_skills.length > 4 && <span className="tiny faint">+{r.required_skills.length - 4} more</span>}
                       </div>
                     </button>
@@ -370,7 +371,7 @@ export default function IndustryIntelligence() {
           {/* Right rail */}
           <div className="stack-lg" style={{ position: "sticky", top: 84 }}>
             <Card>
-              <CardHead title="Your fit" sub={role ? `Role focus: ${role}` : "General industry view — pick a role above for precision."} icon={<Target size={17} color="#5b5bf0" />} />
+              <CardHead title="Your fit" sub={role ? `Role focus: ${role}` : "General industry view — pick a role above for precision."} icon={<Target size={17} color={PALETTE.indigo600} />} />
               {persp ? (
                 <>
                   <div className="row" style={{ gap: 14, alignItems: "center" }}>
@@ -397,7 +398,7 @@ export default function IndustryIntelligence() {
                         <div className="tiny faint mb-1" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>Transferable foundation</div>
                         <div className="stack-sm" style={{ gap: 5 }}>
                           {persp.transferable.slice(0, 4).map((t: any) => (
-                            <div key={t.skill} className="small"><span className="chip" style={{ padding: "2px 8px", fontSize: 12 }}>{t.from_skill}</span> <ArrowRight size={12} style={{ verticalAlign: "middle", color: "#8b8cf6" }} /> <span className="strong">{t.skill}</span></div>
+                            <div key={t.skill} className="small"><span className="chip" style={{ padding: "2px 8px", fontSize: 12 }}>{t.from_skill}</span> <ArrowRight size={12} style={{ verticalAlign: "middle", color: PALETTE.indigo400 }} /> <span className="strong">{t.skill}</span></div>
                           ))}
                         </div>
                       </div>
@@ -425,7 +426,7 @@ export default function IndustryIntelligence() {
             </Card>
 
             <Card>
-              <CardHead title="Insight for you" sub="Grounded in your evidence + the curated catalog" icon={<Lightbulb size={17} color="#d97706" />} />
+              <CardHead title="Insight for you" sub="Grounded in your evidence + the curated catalog" icon={<Lightbulb size={17} color={PALETTE.warning} />} />
               {!insight && !insightLoading && (
                 <>
                   <p className="muted small">Generate a practical positioning summary and recommendations for {role ? `${role} in ${detail.name}` : detail.name}. With the built-in engine this is deterministic and free; with a configured AI provider it is clearly labelled as AI-generated.</p>
@@ -457,7 +458,7 @@ export default function IndustryIntelligence() {
 
             <Card>
               <div className="row-top" style={{ gap: 9 }}>
-                <Info size={16} color="#5b5bf0" style={{ marginTop: 2, flex: "none" }} />
+                <Info size={16} color={PALETTE.indigo600} style={{ marginTop: 2, flex: "none" }} />
                 <div className="tiny muted">
                   <strong>Source separation.</strong> Catalog data is curated reference material ({detail.source_info?.label}). Insight cards state whether they are deterministic or AI-generated. Neither is live-verified market data — always confirm requirements with employers.
                 </div>

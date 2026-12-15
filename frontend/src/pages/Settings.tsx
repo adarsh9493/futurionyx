@@ -22,6 +22,7 @@ import {
 import { api, errorMessage } from "../api";
 import { useApp } from "../App";
 import { Badge, Button, Callout, Card, CardHead, ErrorBanner, Field, Loading, Modal, useAsync, useToast } from "../ui";
+import { PALETTE } from "../theme";
 
 const PROVIDER_ICONS: Record<string, React.ReactNode> = { builtin: <Cpu />, ollama: <Server />, openai_compatible: <Sparkles /> };
 
@@ -158,7 +159,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Active engine status */}
-      <Card style={{ background: "linear-gradient(135deg,#f7f7ff,#f1f9ff)", borderColor: "#dfe3fb" }}>
+      <Card className="surface-accent">
         <div className="between">
           <div className="row" style={{ gap: 12 }}>
             <div className={`stat-icon ${ai.is_external_active ? "tone-amber" : ai.uses_llm ? "tone-teal" : "tone-indigo"}`}>{PROVIDER_ICONS[ai.active_provider] || <Cpu />}</div>
@@ -178,7 +179,7 @@ export default function SettingsPage() {
         </div>
         {ai.warnings?.length > 0 && (
           <div className="stack-sm mt-3">
-            {ai.warnings.map((w: string, i: number) => <Callout kind="warn" key={i}><AlertTriangle size={15} /><div>{w}</div></Callout>)}
+            {ai.warnings.map((w: string, i: number) => <Callout kind="warn" key={i}><div>{w}</div></Callout>)}
           </div>
         )}
       </Card>
@@ -187,18 +188,18 @@ export default function SettingsPage() {
         <div className="stack-lg" style={{ minWidth: 0 }}>
           {/* Provider selection */}
           <Card>
-            <CardHead title="AI provider" sub="Pick how generative tasks are handled. Analysis (parsing, scoring, matching, gap analysis, roadmaps) always uses the deterministic engine." icon={<Cpu size={17} color="#5b5bf0" />} />
+            <CardHead title="AI provider" sub="Pick how generative tasks are handled. Analysis (parsing, scoring, matching, gap analysis, roadmaps) always uses the deterministic engine." icon={<Cpu size={17} color={PALETTE.indigo600} />} />
             <div className="stack-sm">
               {ai.providers.map((p: any) => {
                 const active = provider === p.id;
                 return (
-                  <button key={p.id} type="button" onClick={() => { setProvider(p.id); setTestResult(null); setError(null); }} className="resume-card" style={{ textAlign: "left", width: "100%", cursor: "pointer", borderColor: active ? "#8b8cf6" : undefined, background: active ? "linear-gradient(180deg,#fbfbff,#f4f4ff)" : "#fff", boxShadow: active ? "0 0 0 3px rgba(99,102,241,.1)" : undefined }}>
+                  <button key={p.id} type="button" onClick={() => { setProvider(p.id); setTestResult(null); setError(null); }} className={active ? "resume-card active" : "resume-card"} style={{ textAlign: "left", width: "100%", cursor: "pointer" }}>
                     <div className="row-top" style={{ gap: 12 }}>
                       <div className={`stat-icon ${p.id === "builtin" ? "tone-indigo" : p.id === "ollama" ? "tone-teal" : "tone-amber"}`} style={{ width: 38, height: 38, borderRadius: 12 }}>{PROVIDER_ICONS[p.id] || <Cpu />}</div>
                       <div className="grow">
                         <div className="between" style={{ alignItems: "flex-start" }}>
                           <div>
-                            <div className="strong" style={{ fontSize: 14.2 }}>{p.label} {ai.active_provider === p.id && <span className="tiny" style={{ color: "#4338ca", fontWeight: 600 }}>· currently active</span>}</div>
+                            <div className="strong" style={{ fontSize: 14.2 }}>{p.label} {ai.active_provider === p.id && <span className="tiny" style={{ color: PALETTE.indigo700, fontWeight: 600 }}>· currently active</span>}</div>
                           </div>
                           <div className="row" style={{ gap: 5 }}>
                             <Badge tone={p.is_local ? "green" : "amber"}>{p.is_local ? "Runs locally" : "Sends data externally"}</Badge>
@@ -251,7 +252,7 @@ export default function SettingsPage() {
                     <Field label="API key" className="span-2" hint={ai.api_key_set ? `A key is already configured (${ai.api_key_source === "environment" ? "from environment variable" : "stored locally"}${ai.api_key_last4 ? `, ending ••••${ai.api_key_last4}` : ""}). Leave blank to keep it.` : "Paste your key — stored only in your local Futurionyx database."}>
                       <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
                         <div style={{ position: "relative", flex: 1 }}>
-                          <KeyRound size={15} style={{ position: "absolute", left: 11, top: 12, color: "#8a93ad" }} />
+                          <KeyRound size={15} style={{ position: "absolute", left: 11, top: 12, color: PALETTE.textSecondary }} />
                           <input className="input" style={{ paddingLeft: 32 }} type="password" autoComplete="off" value={apiKey} onChange={(e) => { setApiKey(e.target.value); if (e.target.value) setClearKey(false); }} placeholder={ai.api_key_set ? `•••••••• (configured${ai.api_key_last4 ? ", ends " + ai.api_key_last4 : ""})` : "sk-…"} />
                         </div>
                         {ai.api_key_set && (
@@ -264,7 +265,7 @@ export default function SettingsPage() {
               )}
 
               {provider === "openai_compatible" && (
-                <label className="row mt-3" style={{ alignItems: "flex-start", gap: 10, padding: "11px 13px", border: `1px solid ${consent ? "#a7e3c8" : "#fde3b5"}`, borderRadius: 13, background: consent ? "#f2fbf7" : "#fffaf0", cursor: "pointer" }}>
+                <label className="row mt-3" style={{ alignItems: "flex-start", gap: 10, padding: "11px 13px", border: `1px solid ${consent ? PALETTE.successBorder : PALETTE.warningBorder}`, borderRadius: 13, background: consent ? PALETTE.successSoft : PALETTE.warningSoft, cursor: "pointer" }}>
                   <input type="checkbox" className="checkbox" style={{ marginTop: 2 }} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                   <div>
                     <div className="strong small">Allow external AI processing (explicit consent)</div>
@@ -297,9 +298,9 @@ export default function SettingsPage() {
 
           {/* How AI is used */}
           <Card>
-            <CardHead title="What uses AI — and what never does" sub="Deterministic code for anything that does not need generative AI." icon={<BadgeCheck size={17} color="#0d9488" />} />
+            <CardHead title="What uses AI — and what never does" sub="Deterministic code for anything that does not need generative AI." icon={<BadgeCheck size={17} color={PALETTE.teal} />} />
             <div className="grid grid-2" style={{ gap: 12 }}>
-              <div className="evidence-box" style={{ background: "#fff" }}>
+              <div className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="ev-label"><ShieldCheck size={11} /> Always deterministic (no LLM)</div>
                 <ul className="small muted" style={{ paddingLeft: 16 }}>
                   <li>Document parsing, validation and secure file handling</li>
@@ -311,7 +312,7 @@ export default function SettingsPage() {
                   <li>Job-board searches (only when you click search)</li>
                 </ul>
               </div>
-              <div className="evidence-box" style={{ background: "#fff" }}>
+              <div className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="ev-label"><Sparkles size={11} /> Uses the configured LLM only when you trigger it</div>
                 <ul className="small muted" style={{ paddingLeft: 16 }}>
                   <li>Resume Studio: richer summary and bullet rewrites (still grounding-checked — fabricated numbers/entities are rejected)</li>
@@ -329,16 +330,16 @@ export default function SettingsPage() {
 
           {/* Data & privacy */}
           <Card>
-            <CardHead title="Privacy & data" sub="Resumes and career information are sensitive personal data." icon={<Lock size={17} color="#5b5bf0" />} />
+            <CardHead title="Privacy & data" sub="Resumes and career information are sensitive personal data." icon={<Lock size={17} color={PALETTE.indigo600} />} />
             <div className="grid grid-2" style={{ gap: 12 }}>
               <div className="stack-sm">
                 {privacy.statements.map((s: string, i: number) => (
-                  <div key={i} className="row-top" style={{ gap: 8 }}><ShieldCheck size={15} color="#0d9488" style={{ marginTop: 2, flex: "none" }} /><span className="small muted">{s}</span></div>
+                  <div key={i} className="row-top" style={{ gap: 8 }}><ShieldCheck size={15} color={PALETTE.teal} style={{ marginTop: 2, flex: "none" }} /><span className="small muted">{s}</span></div>
                 ))}
               </div>
-              <div className="evidence-box" style={{ background: "#fff" }}>
+              <div className="evidence-box" style={{ background: PALETTE.surface }}>
                 <div className="ev-label"><HardDrive size={11} /> Local storage overview</div>
-                <dl className="kv small" style={{ gridTemplateColumns: "150px minmax(0,1fr)" }}>
+                <dl className="kv kv-storage small">
                   <dt>Data directory</dt><dd className="mono break" style={{ fontSize: 11.5 }}>{privacy.data_dir}</dd>
                   <dt>Auth mode</dt><dd>{privacy.auth_mode === "local" ? "Local single-user (multi-user ready data model)" : privacy.auth_mode}</dd>
                   <dt>Upload limit</dt><dd>{privacy.max_upload_mb} MB per resume</dd>
@@ -365,7 +366,7 @@ export default function SettingsPage() {
         {/* Right rail */}
         <div className="stack-lg" style={{ position: "sticky", top: 84 }}>
           <Card>
-            <CardHead title="About this product" icon={<Info size={17} color="#5b5bf0" />} />
+            <CardHead title="About this product" icon={<Info size={17} color={PALETTE.indigo600} />} />
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22 }} className="text-gradient">{app.name}</div>
             <div className="strong small" style={{ marginTop: 2 }}>{app.tagline}</div>
             <div className="muted small mt-1">{app.category} · v{app.version}</div>
@@ -375,7 +376,7 @@ export default function SettingsPage() {
           </Card>
 
           <Card>
-            <CardHead title="Connect a local model (optional)" icon={<Server size={17} color="#0d9488" />} />
+            <CardHead title="Connect a local model (optional)" icon={<Server size={17} color={PALETTE.teal} />} />
             <div className="stack-sm small muted">
               <div>1. Install Ollama and pull a model: <span className="kbd">ollama pull llama3.2</span></div>
               <div>2. Select <strong>Ollama (local models)</strong> above, keep the base URL <span className="kbd">http://localhost:11434</span> and click <strong>Test connection</strong>.</div>
@@ -384,8 +385,8 @@ export default function SettingsPage() {
             </div>
           </Card>
 
-          <Card style={{ borderColor: "#fecdd3", background: "linear-gradient(180deg,#fffafa,#fff)" }}>
-            <CardHead title="Danger zone" sub="Irreversible actions" icon={<AlertTriangle size={17} color="#e11d48" />} />
+          <Card className="danger-zone">
+            <CardHead title="Danger zone" sub="Irreversible actions" icon={<AlertTriangle size={17} color={PALETTE.error} />} />
             <p className="muted small">Deleting your data permanently removes your profile, resumes, uploaded files, evidence bank, jobs, matches, analyses, roadmaps, discovery history, change sets, activity log and AI settings from this machine.</p>
             <Button className="mt-2" variant="danger" onClick={() => { setDeleteConfirm(""); setDeleteOpen(true); }}><Trash2 /> Delete all my data</Button>
           </Card>
@@ -404,7 +405,7 @@ export default function SettingsPage() {
         }
       >
         <div className="stack">
-          <Callout kind="danger"><AlertTriangle size={15} /><div>This cannot be undone. Your profile, resumes and uploaded files, evidence, jobs, matches, roadmaps, discovery conversations, Studio change sets and settings will all be erased. Consider exporting your data first.</div></Callout>
+          <Callout kind="danger"><div>This cannot be undone. Your profile, resumes and uploaded files, evidence, jobs, matches, roadmaps, discovery conversations, Studio change sets and settings will all be erased. Consider exporting your data first.</div></Callout>
           <Field label="Type DELETE to confirm">
             <input className="input" value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="DELETE" autoComplete="off" />
           </Field>

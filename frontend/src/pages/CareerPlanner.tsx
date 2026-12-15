@@ -22,6 +22,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, EmptyState, ErrorBanner, Field, Loading, Modal, ProgressBar, ScoreRing, useAsync, useToast, type Tone } from "../ui";
 import { formatDate, timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 const TYPE_META: Record<string, { label: string; tone: Tone; icon: React.ReactNode }> = {
   learn: { label: "Learn", tone: "indigo", icon: <BookOpen /> },
@@ -176,8 +177,8 @@ export default function CareerPlanner() {
       {error && <ErrorBanner message={error} onRetry={() => roadmap && loadRoadmap(roadmap.id)} />}
 
       <Card>
-        <CardHead title="Create a new transition plan" sub="Pick any target — pivoting to a new industry is exactly what this planner is for." icon={<Sparkles size={17} color="#5b5bf0" />} />
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1.3fr auto", alignItems: "end" }}>
+        <CardHead title="Create a new transition plan" sub="Pick any target — pivoting to a new industry is exactly what this planner is for." icon={<Sparkles size={17} color={PALETTE.indigo600} />} />
+        <div className="form-grid target-form">
           <Field label="Target industry">
             <select className="select" value={industryId} onChange={(e) => { setIndustryId(e.target.value); setRole(""); }}>
               {industries.map((i: any) => <option key={i.id} value={i.id}>{i.name}</option>)}
@@ -209,7 +210,7 @@ export default function CareerPlanner() {
             <>
               <Card>
                 <div className="between" style={{ alignItems: "flex-start" }}>
-                  <div className="grow">
+                  <div className="grow" style={{ minWidth: 230 }}>
                     <div className="page-eyebrow" style={{ marginBottom: 4 }}><Target size={13} /> {roadmap.target.label}</div>
                     <h2 style={{ fontSize: 22 }}>{roadmap.title}</h2>
                     <p className="muted mt-1">{roadmap.summary}</p>
@@ -251,7 +252,7 @@ export default function CareerPlanner() {
                   const prog = roadmap.progress.phases.find((x: any) => x.phase === ph.phase);
                   const accent = ph.phase === 1 ? "indigo" : ph.phase === 2 ? "teal" : "green";
                   return (
-                    <Card key={ph.phase} style={{ padding: 16, borderTop: `4px solid ${ph.phase === 1 ? "#6366f1" : ph.phase === 2 ? "#0d9488" : "#10b981"}` }}>
+                    <Card key={ph.phase} style={{ padding: 16, borderTop: `4px solid ${ph.phase === 1 ? PALETTE.indigo500 : ph.phase === 2 ? PALETTE.teal : PALETTE.success}` }}>
                       <div className="row mb-1" style={{ gap: 7 }}>
                         <Badge tone={accent as Tone}>Phase {ph.phase}</Badge>
                         <span className="tiny faint strong">{ph.days}</span>
@@ -279,7 +280,7 @@ export default function CareerPlanner() {
                                 </div>
                                 <div className="small muted mt-1" style={{ lineHeight: 1.5 }}>{it.description}</div>
                                 <details style={{ marginTop: 4 }}>
-                                  <summary className="tiny" style={{ cursor: "pointer", color: "#4f46e5", fontWeight: 600 }}>Why this matters</summary>
+                                  <summary className="tiny" style={{ cursor: "pointer", color: PALETTE.indigo600, fontWeight: 600 }}>Why this matters</summary>
                                   <div className="tiny muted mt-1">{it.why}</div>
                                 </details>
                                 {it.resource?.url && (
@@ -290,7 +291,7 @@ export default function CareerPlanner() {
                                 {it.resource && !it.resource.url && (it.type === "certification") && (
                                   <div className="tiny faint mt-1">{it.resource.title}{it.resource.provider ? ` · ${it.resource.provider}` : ""}{it.resource.cost ? ` · ${it.resource.cost}` : ""}</div>
                                 )}
-                                {it.done && it.completed_at && <div className="tiny" style={{ color: "#0f766e", marginTop: 5 }}>✓ Completed {formatDate(it.completed_at)}</div>}
+                                {it.done && it.completed_at && <div className="tiny" style={{ color: PALETTE.tealDark, marginTop: 5 }}>✓ Completed {formatDate(it.completed_at)}</div>}
                               </div>
                             </div>
                           );
@@ -306,7 +307,7 @@ export default function CareerPlanner() {
               </div>
 
               <Card>
-                <CardHead title="Important notes & limitations" icon={<Info size={17} color="#5b5bf0" />} />
+                <CardHead title="Important notes & limitations" icon={<Info size={17} color={PALETTE.indigo600} />} />
                 <div className="bullet-list">
                   {roadmap.notes?.map((n: string, i: number) => <div className="bullet-item small" key={i}><span className="bullet-dot" /><span>{n}</span></div>)}
                 </div>
@@ -325,13 +326,13 @@ export default function CareerPlanner() {
             ) : (
               <div className="stack-sm">
                 {roadmaps.map((r: any) => (
-                  <button key={r.id} onClick={() => openRoadmap(r.id)} className="list-row" style={{ border: `1px solid ${roadmap?.id === r.id ? "#a5b4fc" : "var(--border)"}`, background: roadmap?.id === r.id ? "#f5f6ff" : "#fff", borderRadius: 12, textAlign: "left", width: "100%", alignItems: "flex-start" }}>
+                  <button key={r.id} onClick={() => openRoadmap(r.id)} className="list-row" style={{ border: `1px solid ${roadmap?.id === r.id ? PALETTE.indigo300 : "var(--border)"}`, background: roadmap?.id === r.id ? PALETTE.indigo50 : PALETTE.surface, borderRadius: 12, textAlign: "left", width: "100%", alignItems: "flex-start" }}>
                     <div className="grow">
                       <div className="strong small">{r.target?.label || r.title}</div>
                       <div className="tiny faint mt-1">{r.progress.done}/{r.progress.total} done · updated {timeAgo(r.updated_at)}</div>
                       <div className="mt-1"><ProgressBar value={r.progress.percent} size="thin" tone={r.progress.percent >= 67 ? "green" : "indigo"} /></div>
                     </div>
-                    <span className="tiny strong" style={{ color: "#4338ca" }}>{r.progress.percent}%</span>
+                    <span className="tiny strong" style={{ color: PALETTE.indigo700 }}>{r.progress.percent}%</span>
                   </button>
                 ))}
               </div>
@@ -339,7 +340,7 @@ export default function CareerPlanner() {
           </Card>
 
           <Card>
-            <CardHead title="How to use your plan" icon={<Lightbulb size={17} color="#d97706" />} />
+            <CardHead title="How to use your plan" icon={<Lightbulb size={17} color={PALETTE.warning} />} />
             <div className="stack-sm small muted">
               <div>• <strong>Essentials first.</strong> Phase 1 targets the most important missing required skills. Optional advantages wait until essentials are covered.</div>
               <div>• <strong>Projects beat certificates alone.</strong> Every plan includes at least one portfolio project so you have reviewable proof, not just course completions.</div>
@@ -350,7 +351,7 @@ export default function CareerPlanner() {
 
           {roadmap?.target && (
             <Card>
-              <CardHead title="Target snapshot" icon={<Target size={17} color="#5b5bf0" />} />
+              <CardHead title="Target snapshot" icon={<Target size={17} color={PALETTE.indigo600} />} />
               <dl className="kv small">
                 <dt>Industry</dt><dd>{roadmap.target.industry_name}</dd>
                 <dt>Role</dt><dd>{roadmap.target.role || "General industry"}</dd>

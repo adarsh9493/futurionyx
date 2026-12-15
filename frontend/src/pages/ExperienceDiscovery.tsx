@@ -26,6 +26,7 @@ import {
 import { api, errorMessage } from "../api";
 import { Badge, Button, Callout, Card, CardHead, ChipsInput, EmptyState, ErrorBanner, Field, Loading, Modal, Tabs, useToast, type Tone } from "../ui";
 import { timeAgo } from "../format";
+import { PALETTE } from "../theme";
 
 type TabId = "discover" | "bank";
 
@@ -344,7 +345,7 @@ export default function ExperienceDiscovery() {
                 {meta && (
                   <div className="grid grid-3 mt-4" style={{ gap: 10 }}>
                     {Object.entries(meta.coverage_labels).slice(0, 6).map(([key, label]) => (
-                      <div key={key} className="evidence-box" style={{ padding: "8px 10px" }}><div className="row" style={{ gap: 6, color: "#4f46e5" }}><BadgeCheck size={13} /><span className="tiny strong">{label}</span></div></div>
+                      <div key={key} className="evidence-box" style={{ padding: "8px 10px" }}><div className="row" style={{ gap: 6, color: PALETTE.indigo600 }}><BadgeCheck size={13} /><span className="tiny strong">{label}</span></div></div>
                     ))}
                   </div>
                 )}
@@ -419,7 +420,7 @@ export default function ExperienceDiscovery() {
                                   <div className="row mt-2" style={{ gap: 5 }}>
                                     {p.metrics_text && <Badge tone="green"><Sparkles size={11} /> {p.metrics_text}</Badge>}
                                     {(p.skills || []).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12 }}>{s}</span>)}
-                                    {(p.tools || []).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12, background: "#eef7fb", borderColor: "#d3e9f3" }}>{s}</span>)}
+                                    {(p.tools || []).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12, background: PALETTE.cyanSoft, borderColor: PALETTE.cyanBorder }}>{s}</span>)}
                                     <span className="tiny faint">confidence {Math.round((p.confidence || 0) * 100)}%</span>
                                   </div>
                                   {p.status === "proposed" && (
@@ -430,7 +431,7 @@ export default function ExperienceDiscovery() {
                                     </div>
                                   )}
                                   {p.status === "approved" && (
-                                    <div className="row mt-2 small" style={{ color: "#047857" }}><CheckCircle2 size={14} /> Saved to your evidence bank as verified. Reuse it in gap analysis, matching and tailoring.</div>
+                                    <div className="row mt-2 small" style={{ color: PALETTE.successDark }}><CheckCircle2 size={14} /> Saved to your evidence bank as verified. Reuse it in gap analysis, matching and tailoring.</div>
                                   )}
                                 </>
                               )}
@@ -479,7 +480,7 @@ export default function ExperienceDiscovery() {
           {/* Right rail */}
           <div className="stack-lg">
             <Card>
-              <CardHead title="How discovery works" icon={<ShieldCheck size={17} color="#0d9488" />} />
+              <CardHead title="How discovery works" icon={<ShieldCheck size={17} color={PALETTE.teal} />} />
               <div className="stack-sm small">
                 {[
                   ["1", "Questions adapt to you", "Uncovered themes in your resume are prioritised, and follow-ups respond to what you just wrote. One question at a time."],
@@ -499,7 +500,7 @@ export default function ExperienceDiscovery() {
               ) : (
                 <div className="stack-sm">
                   {sessions.map((s: any) => (
-                    <button key={s.id} onClick={() => openSession(s.id)} className="list-row" style={{ border: `1px solid ${session?.id === s.id ? "#a5b4fc" : "var(--border)"}`, background: session?.id === s.id ? "#f5f6ff" : "#fff", borderRadius: 12, textAlign: "left", width: "100%" }}>
+                    <button key={s.id} onClick={() => openSession(s.id)} className="list-row" style={{ border: `1px solid ${session?.id === s.id ? PALETTE.indigo300 : "var(--border)"}`, background: session?.id === s.id ? PALETTE.indigo50 : PALETTE.surface, borderRadius: 12, textAlign: "left", width: "100%" }}>
                       <div className="grow">
                         <div className="strong small">{s.target_context || "Experience discovery"}</div>
                         <div className="tiny faint">{timeAgo(s.updated_at)} · {s.proposals_approved} approved · {s.proposals_pending} pending</div>
@@ -512,7 +513,7 @@ export default function ExperienceDiscovery() {
             </Card>
 
             <Card>
-              <CardHead title="Tips for stronger answers" icon={<Info size={17} color="#5b5bf0" />} />
+              <CardHead title="Tips for stronger answers" icon={<Info size={17} color={PALETTE.indigo600} />} />
               <div className="stack-sm small muted">
                 <div>• Use a <strong>specific example</strong>: what was the situation, what did you do, what happened?</div>
                 <div>• Include <strong>real numbers</strong> if you know them (how many, how much time, what percentage). Estimates are fine if you say so.</div>
@@ -530,7 +531,7 @@ export default function ExperienceDiscovery() {
               <div className="between">
                 <div className="row" style={{ gap: 8, flex: 1, minWidth: 240 }}>
                   <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
-                    <Search size={15} style={{ position: "absolute", left: 11, top: 12, color: "#8a93ad" }} />
+                    <Search size={15} style={{ position: "absolute", left: 11, top: 12, color: PALETTE.textSecondary }} />
                     <input className="input" style={{ paddingLeft: 32 }} value={searchDraft} onChange={(e) => setSearchDraft(e.target.value)} placeholder="Search evidence statements…" />
                   </div>
                 </div>
@@ -604,7 +605,7 @@ export default function ExperienceDiscovery() {
                       <div className="row mt-2" style={{ gap: 5 }}>
                         {item.metrics_text && <Badge tone="green"><Sparkles size={11} /> {item.metrics_text}</Badge>}
                         {(item.skills || []).slice(0, 8).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12 }}>{s}</span>)}
-                        {(item.tools || []).slice(0, 6).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12, background: "#eef7fb", borderColor: "#d3e9f3" }}>{s}</span>)}
+                        {(item.tools || []).slice(0, 6).map((s: string) => <span className="chip" key={s} style={{ padding: "2px 8px", fontSize: 12, background: PALETTE.cyanSoft, borderColor: PALETTE.cyanBorder }}>{s}</span>)}
                       </div>
                       {(item.source_excerpt || item.detail) && (
                         <details style={{ marginTop: 6 }}>
@@ -628,7 +629,7 @@ export default function ExperienceDiscovery() {
 
           <div className="stack-lg" style={{ position: "sticky", top: 84 }}>
             <Card>
-              <CardHead title="What is an evidence bank?" icon={<Database size={17} color="#5b6bf0" />} />
+              <CardHead title="What is an evidence bank?" icon={<Database size={17} color={PALETTE.indigo600} />} />
               <p className="muted small">A reusable, verified record of your experience statements, projects, achievements, skills, tools, responsibilities and measurable results — each with its evidence and verification status.</p>
               <div className="stack-sm mt-2 small">
                 <div className="row-top"><Badge tone="green">Verified</Badge><span className="muted grow">Approved or entered by you. Safe to reuse as evidence anywhere.</span></div>
@@ -638,7 +639,7 @@ export default function ExperienceDiscovery() {
               </div>
             </Card>
             <Card>
-              <CardHead title="Keep the bank clean" icon={<FileSearch size={17} color="#0d9488" />} />
+              <CardHead title="Keep the bank clean" icon={<FileSearch size={17} color={PALETTE.teal} />} />
               <p className="muted small">Resume-sourced items refresh automatically when you change your active resume version or apply Studio revisions. Your approved discovery and manual items are never overwritten — you can edit or remove them here at any time.</p>
               <Button className="mt-2" size="sm" variant="primary" onClick={() => { setTab("discover"); if (!session) loadSessions(); }}><MessageSquareText /> Discover more experience</Button>
             </Card>
