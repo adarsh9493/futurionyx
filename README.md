@@ -16,7 +16,20 @@ The product is deliberately industry-agnostic: nothing in the application is har
 
 Requirements: **Python 3.12+**, **Node.js 20+** (Node 26 was used here), npm.
 
-### Windows PowerShell
+### Windows one-click launch (`start-futurionyx.bat`)
+
+After the one-time setup below has been run once, double-click **`start-futurionyx.bat`** in the repository root (or run it from a terminal). The launcher:
+
+1. Checks that the project files, the backend virtual environment (`backend\.venv`, with FastAPI/uvicorn installed) and the frontend dependencies (`frontend\node_modules`) are present. It **never installs anything** — if something is missing it prints the exact setup commands and stops.
+2. Starts the backend in its own console window (`Futurionyx Backend`):
+   `.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`
+3. Starts the frontend dev server in its own console window (`Futurionyx Frontend`): `npm run dev` (Vite on http://localhost:5173, `/api` proxied to port 8000).
+4. Waits until both services respond, then opens **http://localhost:5173** in your default browser.
+5. Reuses services that are already running instead of starting duplicates, and refuses to start if port 8000 or 5173 is held by an unrelated program (with a clear message). Paths with spaces are supported, and service windows stay open on errors so messages remain readable.
+
+**To stop Futurionyx:** close the two service windows (`Futurionyx Backend` and `Futurionyx Frontend`), or press `Ctrl+C` in each one. Closing the launcher window does not stop them.
+
+### One-time setup (Windows PowerShell)
 
 ```powershell
 # 1) Backend environment + dependencies
@@ -24,17 +37,33 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2) Build the frontend
+# 2) Frontend dependencies (and a production build for single-port mode)
 cd ..\frontend
 npm install
 npm run build
+```
 
-# 3) Run the app (API + built UI on one port)
-cd ..\backend
+### Manual launch — single-port production build (Windows PowerShell)
+
+```powershell
+cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open **http://127.0.0.1:8000**. API docs: http://127.0.0.1:8000/docs
+
+### Manual launch — development mode (hot reload)
+
+```powershell
+# terminal 1
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+# terminal 2
+cd frontend
+npm run dev        # http://localhost:5173 — /api is proxied to port 8000
+```
+
+Press `Ctrl+C` in each terminal to stop the services. In development mode, changes under `frontend/src` reload instantly; run `npm run build` again when you want the single-port server on port 8000 to serve the updated UI.
 
 ### macOS / Linux
 
@@ -46,25 +75,33 @@ cd ../frontend && npm install && npm run build
 cd ../backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### Frontend dev mode (hot reload)
+### Troubleshooting
 
-```powershell
-# terminal 1
-cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-# terminal 2
-cd frontend
-npm run dev        # http://localhost:5173 — /api is proxied to port 8000
-```
+| Symptom | What to check |
+| --- | --- |
+| Launcher prints `[MISSING] ...` and stops | Run the one-time setup commands shown by the launcher. Nothing is installed automatically. |
+| `Port 8000 is already in use` / `Port 5173 is already in use` | Another program (or an older Futurionyx process) holds the port. Close it (e.g. `Get-NetTCPConnection -LocalPort 8000 -State Listen` then stop that process) and run the launcher again. |
+| Backend window closes or shows an import error | Reinstall backend packages: `cd backend` then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. If the venv was moved or its base Python was upgraded, delete `backend\.venv` and repeat the one-time setup. |
+| Frontend window shows `npm` / Vite errors | Re-run `cd frontend` and `npm install` (Node.js 20+ is required). |
+| Browser opens but the page shows "Cannot reach the Futurionyx server" | The backend did not start or is on another port. Read the `Futurionyx Backend` window; verify http://127.0.0.1:8000/api/health responds. |
+| Blank page on http://127.0.0.1:8000 (single-port mode) | `frontend/dist` is missing or stale — run `cd frontend` and `npm run build`. The dev server at http://localhost:5173 does not need a build. |
+| Launcher waits 60 seconds and reports a timeout | Look at the corresponding service window for the real error (missing dependency, port conflict, broken config). The window stays open. |
+| `curl.exe` is missing | The launcher automatically falls back to PowerShell for readiness checks; no action needed. |
+| Want a clean slate | Stop both services, then delete the `data\` folder (next start recreates an empty local database). Export your data first from **Settings → Export JSON** if you want a backup. |
 
 ### Run the tests
 
 ```powershell
+# Backend suite
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
+
+# Frontend unit/component tests
+cd ..\frontend
+npm test
 ```
 
-The suite currently contains **129 tests** covering document parsing, extraction, quality analysis, AI providers, industry/job intelligence, matching, discovery, evidence bank, career planning, Studio revisions, exports, persistence, isolation and a real-resume end-to-end flow. See [Testing](#7-testing) for details.
+The backend suite currently contains **129 tests** covering document parsing, extraction, quality analysis, AI providers, industry/job intelligence, matching, discovery, evidence bank, career planning, Studio revisions, exports, persistence, isolation and a real-resume end-to-end flow. The frontend suite contains **28 Vitest + Testing Library tests** covering formatting helpers, the API client, diffing and the shared design-system components. See [Testing](#7-testing) for details.
 
 ### Configuration (optional)
 
@@ -89,7 +126,7 @@ Copy `.env.example` if you want to override defaults via environment variables. 
 
 | Section | Capabilities |
 | --- | --- |
-| **Dashboard** | Profile completeness, resume quality overview, targets, recent job matches, skills needing improvement, transition progress, recent activity and prioritised next actions — all driven by live data with loading/error/empty states. |
+| **Dashboard** | Career snapshot, profile completeness, resume quality overview, job compatibility overview (best match, average score and score distribution across saved jobs), skills gap overview (readiness, evidenced / transferable / essential gaps and priority gaps), targets, recent job matches, transition progress, recent activity and prioritised next actions — all driven by live data with loading/error/empty states. |
 | **My Profile** | Guided onboarding, full editing of contact details, summary, work history, education, certifications, technical/non-technical skills, industries worked in, target industries/titles, preferred locations, voluntary work-authorization/sponsorship fields and career objectives. One-click **import from resume** with explicit overwrite control. |
 | **Resume Intelligence** | Upload PDF / DOCX / TXT (validated by extension and magic bytes, 10 MB limit). Evidence-tagged extraction of contact, summary, roles, sub-assignments, bullets, skills/tools, education, certifications, projects and measurable accomplishments. Multiple resumes and versions, master resume, revision history, DOCX/PDF export, per-version quality report. |
 | **Industry Intelligence** | 12 industries (Automotive, Software & IT, AI, Healthcare, Finance & Accounting, Manufacturing, Aerospace & Defense, Cybersecurity, Data & Analytics, Product Management, Marketing & Digital, Education) with job families, titles, required/preferred skills, tools, certifications, experience expectations, emerging technologies and career paths. Clearly labelled curated reference data; personal fit overlay; optional insight (AI or deterministic) that is labelled separately. |
@@ -115,7 +152,7 @@ At the start of the project the workspace contained only the personal test resum
 | Document parsing | PyMuPDF (PDF), python-docx (DOCX), utf-8/cp1252/utf-16 (TXT) | Reliable text extraction, already available, fully local. |
 | Export | PyMuPDF `Story` HTML/CSS engine (PDF), python-docx (DOCX) | Professional formatting from structured content; edits flow into exports. |
 | AI | Provider abstraction: built-in deterministic engine (default, free), Ollama (local), OpenAI-compatible APIs (user key + consent) | No vendor lock-in, no silent paid calls, useful fully offline. |
-| Frontend | React 19 + TypeScript + Vite, React Router, lucide-react, custom CSS design system | Independent presentation layer, no business logic in components. |
+| Frontend | React 19 + TypeScript + Vite, React Router, lucide-react, bundled Inter Variable + IBM Plex Mono fonts, token-driven custom CSS design system (`styles.css`, `theme.ts`, `ui.tsx`) | Independent presentation layer, no business logic in components, no UI component library; light slate canvas with a deep-navy sidebar and indigo primary actions. |
 | Tests | pytest + FastAPI TestClient + httpx MockTransport | Deterministic, no real network or paid APIs in tests. |
 
 ### Backend module map
@@ -198,11 +235,18 @@ Test fixtures in `backend/tests/fixtures/` are **synthetic** resumes from five u
 ## 7. Testing
 
 ```powershell
+# Backend (pytest)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
+
+# Frontend (Vitest + Testing Library, jsdom)
+cd ..\frontend
+npm test
 ```
 
-Estimated runtime ~80 seconds (includes PDF/DOCX generation and many API flows). Tests never call real AI or job-board services: HTTP is mocked with `httpx.MockTransport`, and the real-resume tests skip automatically if `local/Adarsh_resume.pdf` is absent (for example on a fresh clone or in CI).
+The backend suite (129 tests) takes ~80 seconds (includes PDF/DOCX generation and many API flows). Tests never call real AI or job-board services: HTTP is mocked with `httpx.MockTransport`, and the real-resume tests skip automatically if `local/Adarsh_resume.pdf` is absent (for example on a fresh clone or in CI).
+
+The frontend suite (28 tests in `frontend/src/*.test.ts(x)`) runs in about 2 seconds and covers `format.ts` helpers, the `api.ts` client (JSON handling, HTTP/network errors), `diffWords`/`DiffText` and the shared UI primitives (`Button`, `Badge`, `ProgressBar`, `ScoreRing`, `Modal`, `Tabs`, `Field`, `ChipsInput`, `Callout`, `EmptyState`, `ErrorBanner`, `ToastProvider`). Run a single file with `npx vitest run src/ui.test.tsx`.
 
 Coverage by file:
 
@@ -229,8 +273,9 @@ Coverage by file:
 - **Matching is transparent heuristics, not machine-learned ranking.** Text similarity is lexical + taxonomy-concept based; it is not an ATS simulation. Semantic embeddings could improve responsibility alignment later.
 - **AI features depend on the configured provider's quality.** Grounding guards block invented numbers/entities, but LLM wording can still be generic; users must review every change.
 - **Single SQLite connection-per-operation model** is good for local single-user use; a multi-user deployment should move to PostgreSQL and proper migrations (current migrations are additive and automatic).
-- **Frontend bundle** is a single ~528 kB chunk (148 kB gzip); route-level code splitting would improve first load.
-- **Accessibility & i18n:** keyboard focus states exist and semantic buttons/roles are used; a formal accessibility audit and localisation are still pending.
+- **Frontend bundle** is a single ~540 kB JavaScript chunk (~151 kB gzip); route-level code splitting would improve first load.
+- **Accessibility & i18n:** skip link, keyboard-visible focus rings, semantic landmarks, labelled dialogs (Escape/backdrop close, scroll lock), ARIA live regions for toasts/alerts and responsive layouts down to 375 px are in place; a formal WCAG audit and localisation are still pending.
+- **Launcher is Windows-only.** `start-futurionyx.bat` targets Windows 10/11 `cmd.exe`; macOS/Linux users should follow the manual commands in section 1.
 - **No background jobs:** nothing runs while you are not using the app (by design for cost/privacy).
 
 ### Suggested next increments
@@ -247,7 +292,7 @@ Coverage by file:
 ## 9. Git & development safeguards
 
 - The project was moved into the Futurionyx folder and versioned for the first time for the PR to the private repository `adarsh9493/futurionyx`: base branch `main`, feature branch `feature/futurionyx-platform` (PR opened, not merged).
-- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports.
+- `.gitignore` excludes `/local/` (the private local-files folder, including the personal test resume), `data/` (local database, uploaded resumes and generated artefacts), `backend/.venv/`, `frontend/node_modules/`, `frontend/dist/`, caches, `.env*`, `.playwright-mcp/` and exports. The Windows launcher (`start-futurionyx.bat`), the frontend redesign and the frontend tests are tracked in Git.
 - Before any future commit, verify with `git status --ignored` that `local/` and `data/` are ignored and never stage them (`git add -f local/...` is forbidden). The pre-push check used for this PR is documented in the PR description.
 
 See `docs/ARCHITECTURE.md` for deeper technical detail and `docs/PHASES.md` for the phase-by-phase status report.
