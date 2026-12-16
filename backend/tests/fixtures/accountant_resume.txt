@@ -1,0 +1,33 @@
+MORGAN ELLIS
+morgan.ellis@example.com | (555) 010-2299 | Chicago, IL | linkedin.com/in/morganellis
+
+PROFESSIONAL SUMMARY
+Senior Accountant with 8 years of experience in month-end close, financial reporting and account reconciliation for mid-sized distribution and logistics companies. Experienced in GAAP, internal controls and process improvement, with hands-on SAP and NetSuite experience.
+
+TECHNICAL SKILLS
+Accounting Software: QuickBooks, SAP S/4HANA, NetSuite
+Data & Reporting: Excel (Pivot Tables, VLOOKUP), Power BI, SQL
+Core Skills: Financial Reporting, Account Reconciliation, GAAP, Internal Controls, Financial Analysis
+
+PROFESSIONAL EXPERIENCE
+Example Logistics Corp – Chicago, IL
+Mar 2020 – Present
+Senior Accountant
+• Owned the month-end close for a $45M revenue division, preparing journal entries, reconciliations and variance analysis for 14 cost centers.
+• Reduced close cycle time from 9 days to 6 days by standardizing reconciliation templates and automating recurring entries in SAP.
+• Prepared monthly financial statements and management reporting packages reviewed by the Controller and external auditors.
+• Partnered with operations leaders to explain budget variances and identify $320K in annual cost savings opportunities.
+
+Example Distribution Inc. – Naperville, IL
+Jan 2017 – Feb 2020
+Staff Accountant
+• Performed bank reconciliations, accounts payable accruals and fixed asset roll-forwards with 100% audit accuracy.
+• Supported annual external audit requests and SOX control testing across 6 accounts.
+• Analyzed freight and warehousing costs, building Excel models that highlighted a 7% margin leakage.
+
+CERTIFICATIONS
+- Certified Public Accountant (CPA), Illinois (2022)
+- Lean Six Sigma Green Belt, Example Institute (2021)
+
+EDUCATION
+B.S. in Accounting – Example University, Chicago, IL | 2016
