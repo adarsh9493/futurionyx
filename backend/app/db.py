@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS resumes (
     title TEXT NOT NULL,
     is_master INTEGER NOT NULL DEFAULT 0,
     active_version_id TEXT,
+    master_direction_json TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -222,6 +223,7 @@ CREATE TABLE IF NOT EXISTS resume_change_sets (
     generated_by TEXT NOT NULL,
     keyword_gaps_json TEXT NOT NULL DEFAULT '[]',
     notes_json TEXT NOT NULL DEFAULT '[]',
+    improvement_json TEXT,
     applied_version_id TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -243,6 +245,7 @@ CREATE TABLE IF NOT EXISTS resume_changes (
     rationale TEXT NOT NULL,
     evidence_json TEXT NOT NULL DEFAULT '[]',
     status TEXT NOT NULL DEFAULT 'proposed',
+    review_category TEXT NOT NULL DEFAULT 'supported',
     edited INTEGER NOT NULL DEFAULT 0,
     review_note TEXT,
     grounding_json TEXT,
@@ -294,8 +297,11 @@ class Database:
         with self.connect() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript(SCHEMA)
+            self._ensure_column(conn, "resumes", "master_direction_json", "TEXT")
+            self._ensure_column(conn, "resume_change_sets", "improvement_json", "TEXT")
             self._ensure_column(conn, "resume_changes", "generated_text", "TEXT")
             self._ensure_column(conn, "resume_changes", "generated_grounding_json", "TEXT")
+            self._ensure_column(conn, "resume_changes", "review_category", "TEXT DEFAULT 'supported'")
 
     @staticmethod
     def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:

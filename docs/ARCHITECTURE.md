@@ -13,7 +13,7 @@ This document describes the modular architecture, data model, core algorithms an
 │ backend/app/api (routes.py, deps.py) — validation, HTTP mapping, auth seam                         │
 ├─────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Application services (one module per bounded capability)                                            │
-│  profile_service · resume_service · evidence_service · career_service · studio_service             │
+│  profile_service · resume_service · evidence_service · career_service · master_resume_service + studio_service             │
 │  dashboard_service · discovery/service · jobs/service · industry/insight_service                  │
 ├─────────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Domain engines                                                                                      │
@@ -38,7 +38,7 @@ Every user-owned table carries `user_id` and every read/write filters on it. Fet
 | `users` | Minimal user record (`id`, optional email/display name). Local user auto-created. |
 | `profiles` | JSON profile document (contact, summary, work history, education, certifications, skills, industries worked/target, target titles, preferred locations, voluntary authorization fields, career objectives, onboarding state). |
 | `ai_settings` | Active provider, model, base URL, locally stored API key (never returned), external-processing consent flag. |
-| `resumes` | Logical resume document (`title`, `is_master`, `active_version_id`). |
+| `resumes` | Logical resume document (`title`, `is_master`, `active_version_id`, additive `master_direction_json` for the career direction targeted by this master resume). |
 | `resume_versions` | Immutable version snapshots: version number, label, source (`upload`/`generated`/`profile`), original filename, stored file path, checksum, raw text, extracted JSON, quality JSON, base version id, generation metadata. |
 | `quality_reports` | Append-only quality report history per version. |
 | `evidence_items` | Reusable evidence bank: category, statement, detail, skills/tools, metrics, `source_type` (`resume`/`discovery`/`manual`), `source_ref`, excerpt, confidence, `verification_status` (`verified`/`explicit`/`inferred`/`needs_confirmation`). Resume-sourced items mirror the active master version; discovery/manual items are never overwritten by resume sync. |
@@ -47,7 +47,7 @@ Every user-owned table carries `user_id` and every read/write filters on it. Fet
 | `gap_reports` | Persisted gap analysis reports. |
 | `roadmaps` | Persisted 30/60/90-day plans + per-item completion state. |
 | `discovery_sessions` / `discovery_messages` / `discovery_proposals` | Conversation state, transcript and staged proposals. Proposals stay `proposed` until explicit review; approval copies them into `evidence_items` with `verified` status. |
-| `resume_change_sets` / `resume_changes` | Tailoring sets (target, base version, generated_by, keyword gaps, notes, applied version) and individual changes (original text, generated text, current proposed text, rationale, evidence, grounding, status, edited flag). |
+| `resume_change_sets` / `resume_changes` | Tailoring and career-direction master-improvement sets (target, base version, generated_by, keyword gaps, notes, applied version, additive `improvement_json` assessment report) and individual changes (original text, generated text, current proposed text, rationale, evidence, grounding, status, edited flag, additive `review_category` (`supported`/`confirmation`) and `confirm_skill` change type for explicit confirmation of inferred skills). |
 | `activities` | Recent activity feed for the dashboard. |
 
 Schema initialisation is idempotent (`CREATE TABLE IF NOT EXISTS`); additive column migrations run at startup (`Database._ensure_column`).
@@ -157,6 +157,15 @@ Overall score = weighted sum; label Strong ≥80, Good ≥65, Moderate ≥50, Lo
 5. **Apply** — requires ≥1 accepted change; copies base structured content, applies rewrites/summary/skill additions then duplicate removals in descending index order, recomputes metrics/accomplishments/stats, renders raw text, re-runs quality, creates a new version (`source="generated"`, `base_version_id` set, generation metadata), makes it active, resyncs evidence if master. Original version is untouched. Returns the new version + updated set.
 6. **Exports** — any version can be exported to DOCX or PDF at any time.
 
+
+### Career-targeted master resume
+
+`services/master_resume_service.py` adds a dedicated master-resume workflow alongside job/role/industry tailoring:
+1. **Career direction** - resolves a curated industry/role profile or custom direction label to target skills/tools/certifications/keywords and stores it on the master resume row (`master_direction_json`); no job description is involved.
+2. **Preview and confirmed upload** - parses PDF/DOCX/TXT with the existing document pipeline, returns extracted preview + quality + preservation details without writing anything, then stores a confirmed upload with the existing version-record machinery as a new active version. Previous version rows/files are never overwritten or merged; any version can be reactivated/exported via existing endpoints.
+3. **Assessment and proposals** - deterministic evidence-grounded assessment (10 evaluation areas + overall alignment) and reviewable change set (`target_type='career_direction'`) split into A) evidence-supported improvements, B) items requiring user confirmation (inferred `confirm_skill` changes + guidance prompts) and C) career development gaps. Never fabricates claims, never converts exposure to expertise, never inserts gaps or unsupported domain claims (e.g. ADAS/autonomous work), and proposes no bullet removals/compression.
+4. **Review and iteration** - reuses the existing accept/edit/reject/reset review and apply pipeline; applying creates a new `generated` master version labelled `Master update: <direction>`, resyncs only resume-sourced evidence, preserves discovery/manual evidence, profile, jobs/matches and earlier versions, and allows the next assessment on the new active version or a re-uploaded export.
+
 ## 12. AI provider layer
 
 `services/ai/base.py` & `providers.py`
@@ -180,6 +189,7 @@ Overall score = weighted sum; label Strong ≥80, Good ≥65, Moderate ≥50, Lo
 | Career | `POST /career/gap-analysis`, `GET /career/gap-reports`, `GET /career/gap-reports/{id}`, `POST /career/roadmaps`, `GET /career/roadmaps`, `GET /career/roadmaps/{id}`, `PATCH /career/roadmaps/{id}/items/{item_id}`, `DELETE /career/roadmaps/{id}` |
 | Discovery | `POST /discovery/sessions`, `GET /discovery/sessions`, `GET /discovery/sessions/{id}`, `POST /discovery/sessions/{id}/respond`, `POST /discovery/proposals/{id}/review` |
 | Studio | `POST /studio/change-sets`, `GET /studio/change-sets`, `GET /studio/change-sets/{id}`, `PATCH /studio/changes/{id}`, `POST /studio/change-sets/{id}/apply` |
+| Master resume | `GET /master-resume`, `PUT /master-resume/direction`, `POST /master-resume/upload-preview`, `POST /master-resume/upload` (requires explicit `confirm`), `POST /master-resume/improvements` |
 | Settings | `GET /settings`, `PUT /settings/ai`, `POST /settings/ai/test`, `GET /settings/export`, `POST /settings/delete-data` |
 
 Error format: `{ "detail": "<safe human-readable message>", "code": "<machine code>" }` with 4xx for validation/ownership/conflicts and 500 for unexpected errors (logged without bodies). Static frontend assets and SPA fallback are served by `main.py` when `frontend/dist/index.html` exists.
@@ -189,5 +199,5 @@ Error format: `{ "detail": "<safe human-readable message>", "code": "<machine co
 - `src/App.tsx`: shell (sidebar grouped navigation, engine card, sticky top bar with active provider), route table, app context providing settings/branding refresh.
 - `src/api.ts`: fetch wrapper with `ApiError`, JSON helpers, multipart upload and authenticated-less local download helper.
 - `src/ui.tsx`: design-system components (Card, Button, Badge, ProgressBar, ScoreRing, Modal, Tabs, Field, ChipsInput, Callout, Toasts, `useAsync`, word-level `DiffText`).
-- `src/pages/*`: ten pages matching the product sections. Each page uses `useAsync`/explicit loading states, error banners with retry, empty states with next actions, form validation messages and progress indicators. No page displays static placeholder data.
+- `src/pages/*`: ten pages matching the product sections. Each page uses `useAsync`/explicit loading states, error banners with retry, empty states with next actions, form validation messages and progress indicators. No page displays static placeholder data. Resume Studio is split into `ResumeStudio.tsx` (mode wrapper: master workflow by default, or tailoring when legacy job/target params are present), `MasterResumeStudio.tsx` (career-targeted master workflow) and `TailorResumeStudio.tsx` (existing job/role/industry tailoring).
 - Design system: `src/styles.css` with brand tokens (indigo→violet→cyan gradient, deep-navy sidebar, soft cards), responsive breakpoints (sidebar becomes an overlay drawer under 1040 px), local variable fonts bundled via `@fontsource-variable` (no external font requests).
