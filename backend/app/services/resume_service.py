@@ -411,7 +411,8 @@ def list_resumes(user_id: str) -> list[dict[str, Any]]:
         active = next((s for s in summaries if s["id"] == r["active_version_id"]), summaries[0] if summaries else None)
         out.append({
             "id": r["id"], "title": r["title"], "is_master": bool(r["is_master"]),
-            "active_version_id": r["active_version_id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
+            "active_version_id": r["active_version_id"], "career_direction": json_loads(r.get("master_direction_json"), None),
+            "created_at": r["created_at"], "updated_at": r["updated_at"],
             "version_count": len(summaries), "active_version": active,
             "versions": summaries,
             "latest_quality_score": active["quality_score"] if active else None,
@@ -440,7 +441,8 @@ def get_resume_detail(user_id: str, resume_id: str) -> dict[str, Any]:
     versions = db.query("SELECT * FROM resume_versions WHERE user_id = ? AND resume_id = ? ORDER BY version_number DESC", (user_id, resume_id))
     return {
         "id": r["id"], "title": r["title"], "is_master": bool(r["is_master"]),
-        "active_version_id": r["active_version_id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
+        "active_version_id": r["active_version_id"], "career_direction": json_loads(r.get("master_direction_json"), None),
+        "created_at": r["created_at"], "updated_at": r["updated_at"],
         "versions": [_version_row_to_summary(v) for v in versions],
     }
 

@@ -22,6 +22,8 @@ from ..schemas import (
     JobCreateRequest,
     JobMatchRequest,
     JobSearchRequest,
+    CareerDirectionRequest,
+    MasterImprovementRequest,
     ProfileImportRequest,
     ProfilePayload,
     ProposalReviewRequest,
@@ -31,7 +33,7 @@ from ..schemas import (
     RoadmapItemUpdate,
     StudioChangeSetRequest,
 )
-from ..services import career_service, dashboard_service, evidence_service, profile_service, resume_service, studio_service
+from ..services import career_service, dashboard_service, evidence_service, master_resume_service, profile_service, resume_service, studio_service
 from ..services.discovery import service as discovery_service
 from ..services.jobs import service as job_service
 from ..services.ai.providers import public_ai_settings, test_ai_connection, update_ai_settings
@@ -161,6 +163,72 @@ def resume_version_export(resume_id: str, version_id: str, format: str = Query(d
         media_type=exported["media_type"],
         headers={"Content-Disposition": f'attachment; filename="{exported["filename"]}"', "X-Futurionyx-Filename": exported["filename"]},
     )
+
+
+# --------------------------------------------------------------------------- #
+# Career-targeted master resume
+# --------------------------------------------------------------------------- #
+def _validate_master_upload_extension(filename: str) -> None:
+    if not filename.lower().rsplit(".", 1)[-1:] or ("." + filename.lower().rsplit(".", 1)[-1]) not in (".pdf", ".docx", ".txt"):
+        raise ValidationError("Unsupported file type. Upload a PDF, DOCX or TXT resume.")
+
+
+@router.get("/master-resume")
+def master_resume_state(user_id: str = Depends(get_current_user_id)) -> dict[str, Any]:
+    return master_resume_service.get_master_resume_state(user_id)
+
+
+@router.put("/master-resume/direction")
+def master_resume_set_direction(payload: CareerDirectionRequest, user_id: str = Depends(get_current_user_id)) -> dict[str, Any]:
+    return master_resume_service.set_career_direction(user_id, payload)
+
+
+@router.post("/master-resume/upload-preview")
+async def master_resume_upload_preview(
+    file: UploadFile = File(...),
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    settings = get_settings()
+    filename = file.filename or "resume"
+    _validate_master_upload_extension(filename)
+    data = await file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise ValidationError(f"The file is larger than the {settings.max_upload_bytes // (1024 * 1024)} MB upload limit.")
+    return master_resume_service.preview_master_upload(user_id, filename, data)
+
+
+@router.post("/master-resume/upload")
+async def master_resume_upload_confirm(
+    response: Response,
+    file: UploadFile = File(...),
+    confirm: str = Form(default=""),
+    title: str | None = Form(default=None),
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    if (confirm or "").strip().lower() not in ("true", "1", "yes"):
+        raise ValidationError("Confirm activation of the uploaded master resume before it becomes active.")
+    if title and len(title) > 120:
+        raise ValidationError("Title must be 120 characters or fewer.")
+    settings = get_settings()
+    filename = file.filename or "resume"
+    _validate_master_upload_extension(filename)
+    data = await file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise ValidationError(f"The file is larger than the {settings.max_upload_bytes // (1024 * 1024)} MB upload limit.")
+    result = master_resume_service.commit_master_upload(user_id, filename, data, title=title)
+    response.status_code = 201
+    return result
+
+
+@router.post("/master-resume/improvements")
+def master_resume_improvements(
+    response: Response,
+    payload: MasterImprovementRequest | None = None,
+    user_id: str = Depends(get_current_user_id),
+) -> dict[str, Any]:
+    result = master_resume_service.generate_master_improvements(user_id, payload)
+    response.status_code = 201
+    return result
 
 
 # --------------------------------------------------------------------------- #

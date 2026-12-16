@@ -386,6 +386,7 @@ def _change_public(row: dict[str, Any]) -> dict[str, Any]:
         "rationale": row["rationale"],
         "evidence": json_loads(row["evidence_json"], []) or [],
         "status": row["status"],
+        "review_category": row.get("review_category") or "supported",
         "edited": bool(row["edited"]),
         "grounding": json_loads(row["grounding_json"], None),
         "generated_grounding": json_loads(row.get("generated_grounding_json"), None),
@@ -417,6 +418,7 @@ def get_change_set_detail(user_id: str, set_id: str) -> dict[str, Any]:
         "target_type": cs["target_type"], "target_label": cs["target_label"], "target": json_loads(cs["target_json"], {}) or {},
         "title": cs["title"], "generated_by": cs["generated_by"],
         "keyword_gaps": json_loads(cs["keyword_gaps_json"], []) or [], "notes": json_loads(cs["notes_json"], []) or [],
+        "improvement": json_loads(cs.get("improvement_json"), None),
         "applied_version_id": cs["applied_version_id"], "applied_version": applied,
         "changes": public_changes, "counts": counts, "created_at": cs["created_at"], "updated_at": cs["updated_at"],
     }
@@ -637,7 +639,8 @@ def review_change(user_id: str, change_id: str, action: str, proposed_text: str 
     generated_text = row.get("generated_text") if row.get("generated_text") is not None else row["proposed_text"]
     generated_grounding = json_loads(row.get("generated_grounding_json"), None)
     if action == "accept":
-        text = row["proposed_text"] if proposed_text is None else proposed_text.strip()
+        locked_text = row["change_type"] in ("remove_bullet", "confirm_skill")
+        text = row["proposed_text"] if (locked_text or proposed_text is None) else proposed_text.strip()
         if row["change_type"] != "remove_bullet" and len(text) < 3:
             raise ValidationError("The proposed text cannot be empty. Edit it or reject the change instead.")
         if len(text) > 6000:
@@ -645,7 +648,7 @@ def review_change(user_id: str, change_id: str, action: str, proposed_text: str 
         if row["change_type"] == "rewrite_summary" and len(text.split()) < 15:
             raise ValidationError("A professional summary should be at least 15 words. Edit the text or reject the change.")
         edited = 1 if text != generated_text else 0
-        if row["change_type"] == "remove_bullet":
+        if row["change_type"] in ("remove_bullet", "confirm_skill"):
             grounding = json_loads(row.get("grounding_json"), None)
         elif text == generated_text:
             # unchanged from the generated proposal → keep its original grounding report
@@ -726,6 +729,29 @@ def _apply_change_to_content(content: dict[str, Any], change: dict[str, Any]) ->
         }
         (content.setdefault("tools", []) if is_tool else content.setdefault("skills", [])).append(record)
         return True
+    if ctype == "confirm_skill":
+        # Explicit user confirmation of an inferred skill that already exists in the resume.
+        skill = (change.get("proposed_text") or "").strip()
+        if not skill:
+            return False
+        target = skill.lower()
+        for key in ("skills", "tools"):
+            for item in content.get(key) or []:
+                names = {
+                    str(item.get("name") or "").lower(),
+                    str(item.get("canonical") or "").lower(),
+                }
+                resolved = (resolve_skill(str(item.get("name") or "")) or "").lower()
+                if target in names or (resolved and resolved == target):
+                    if item.get("verification_status") == "explicit" and item.get("origin") == "listed":
+                        return False
+                    item["verification_status"] = "explicit"
+                    item["origin"] = "listed"
+                    item["confirmed_by_user"] = True
+                    item["confidence"] = max(float(item.get("confidence") or 0.0), 0.9)
+                    item["source_excerpt"] = (str(item.get("source_excerpt") or item.get("name") or ""))[:400]
+                    return True
+        return False
     return False
 
 
@@ -821,12 +847,22 @@ def apply_change_set(user_id: str, set_id: str) -> dict[str, Any]:
 
     raw_text = render_resume_text(content)
     quality = analyze_quality(content, raw_text)
-    label = f"Tailored: {cs['target_label']}"[:120]
-    meta = {
-        "change_set_id": set_id, "target_type": cs["target_type"], "target_label": cs["target_label"],
-        "accepted_change_ids": applied_ids, "skipped_change_ids": skipped, "generated_by": cs["generated_by"],
-        "generated_from_version_id": cs["base_version_id"], "origin": "studio",
-    }
+    is_master_improvement = cs["target_type"] == "career_direction"
+    if is_master_improvement:
+        label = f"Master update: {cs['target_label']}"[:120]
+        meta = {
+            "change_set_id": set_id, "target_type": cs["target_type"], "target_label": cs["target_label"],
+            "accepted_change_ids": applied_ids, "skipped_change_ids": skipped, "generated_by": cs["generated_by"],
+            "generated_from_version_id": cs["base_version_id"], "origin": "master_resume_improvement",
+            "career_direction": cs["target_label"],
+        }
+    else:
+        label = f"Tailored: {cs['target_label']}"[:120]
+        meta = {
+            "change_set_id": set_id, "target_type": cs["target_type"], "target_label": cs["target_label"],
+            "accepted_change_ids": applied_ids, "skipped_change_ids": skipped, "generated_by": cs["generated_by"],
+            "generated_from_version_id": cs["base_version_id"], "origin": "studio",
+        }
     version_row = _create_version_record(
         user_id, cs["resume_id"], label=label, source="generated", raw_text=raw_text,
         extracted=content, quality=quality, base_version_id=cs["base_version_id"], generation_meta=meta,
@@ -837,11 +873,13 @@ def apply_change_set(user_id: str, set_id: str) -> dict[str, Any]:
     resume = db.query_one("SELECT is_master, title FROM resumes WHERE id = ? AND user_id = ?", (cs["resume_id"], user_id))
     if resume and resume["is_master"]:
         sync_resume_evidence(user_id, cs["resume_id"], version_row["id"], content)
-    log_activity(
-        user_id, "studio_applied", f"Accepted changes applied: {resume['title'] if resume else 'resume'}",
-        f"New version v{version_row['version_number']} created from {len(applied_ids)} accepted change(s); base version untouched. Quality score {quality['score']} ({quality['grade']}).",
-        "resume", cs["resume_id"],
+    applied_title = f"Updated master resume generated: {resume['title'] if resume else 'resume'}" if is_master_improvement else f"Accepted changes applied: {resume['title'] if resume else 'resume'}"
+    applied_detail = (
+        f"New master version v{version_row['version_number']} created from {len(applied_ids)} accepted change(s) toward {cs['target_label']}; base version untouched. Quality score {quality['score']} ({quality['grade']})."
+        if is_master_improvement
+        else f"New version v{version_row['version_number']} created from {len(applied_ids)} accepted change(s); base version untouched. Quality score {quality['score']} ({quality['grade']})."
     )
+    log_activity(user_id, "studio_applied", applied_title, applied_detail, "resume", cs["resume_id"])
     detail = get_change_set_detail(user_id, set_id)
     version_detail = get_version_detail(user_id, cs["resume_id"], version_row["id"])
     return {"change_set": detail, "version": version_detail}

@@ -191,6 +191,20 @@ class RoadmapItemUpdate(BaseModel):
     done: bool
 
 
+class CareerDirectionRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    industry_id: str | None = Field(default=None, max_length=80)
+    role: str | None = Field(default=None, max_length=140)
+    custom_label: str | None = Field(default=None, max_length=120)
+
+
+class MasterImprovementRequest(CareerDirectionRequest):
+    """Optional career-direction override for a master resume assessment.
+
+    When no direction fields are supplied the saved master-resume direction is used.
+    """
+
+
 class StudioTarget(BaseModel):
     model_config = ConfigDict(extra="ignore")
     job_id: str | None = None
